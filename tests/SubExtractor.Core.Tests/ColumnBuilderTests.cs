@@ -45,4 +45,62 @@ public class ColumnBuilderTests
         var column = Assert.Single(columns);
         Assert.Equal("Full (und)", column.HeaderLabel);
     }
+
+    [Fact]
+    public void Build_splits_duplicates_within_a_file_into_numbered_columns()
+    {
+        var columns = ColumnBuilder.Build([
+            Video("a.mkv", ("Russian", "rus"), ("Russian", "rus")),
+        ]);
+
+        Assert.Equal(2, columns.Count);
+        Assert.Equal(["Russian (rus)", "Russian 2 (rus)"], columns.Select(c => c.HeaderLabel));
+        Assert.NotEqual(columns[0].Key, columns[1].Key);
+    }
+
+    [Fact]
+    public void Build_keeps_occurrence_columns_for_files_missing_the_extra_track()
+    {
+        var columns = ColumnBuilder.Build([
+            Video("a.mkv", ("Russian", "rus"), ("Russian", "rus")),
+            Video("b.mkv", ("Russian", "rus")),
+        ]);
+
+        Assert.Equal(2, columns.Count);
+        Assert.Equal(["Russian (rus)", "Russian 2 (rus)"], columns.Select(c => c.HeaderLabel));
+    }
+
+    [Fact]
+    public void Build_numbers_untitled_duplicates_on_the_language_label()
+    {
+        var columns = ColumnBuilder.Build([
+            Video("a.mkv", (null, "rus"), (null, "rus")),
+        ]);
+
+        Assert.Equal(2, columns.Count);
+        Assert.Equal(["rus", "rus 2"], columns.Select(c => c.HeaderLabel));
+    }
+
+    [Fact]
+    public void EnumerateTrackKeys_counts_occurrences_per_file()
+    {
+        var first = ColumnBuilder.EnumerateTrackKeys(
+            Video("a.mkv", ("Russian", "rus"), ("English", "eng"), ("Russian", "rus"))).ToList();
+        var second = ColumnBuilder.EnumerateTrackKeys(
+            Video("b.mkv", ("Russian", "rus"))).ToList();
+
+        var russianKey = TrackKey.Build("Russian", "rus");
+        Assert.Equal(
+            [
+                TrackKey.BuildOccurrenceKey(russianKey, 0),
+                TrackKey.BuildOccurrenceKey(TrackKey.Build("English", "eng"), 0),
+                TrackKey.BuildOccurrenceKey(russianKey, 1),
+            ],
+            first.Select(entry => entry.ColumnKey));
+        Assert.Equal([0, 1], first.Where(entry => entry.Track.Title == "Russian").Select(entry => entry.Occurrence));
+
+        Assert.Equal(
+            [TrackKey.BuildOccurrenceKey(russianKey, 0)],
+            second.Select(entry => entry.ColumnKey));
+    }
 }

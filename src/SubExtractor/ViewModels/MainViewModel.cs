@@ -128,11 +128,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 new(TableCellKind.File, Path.GetFileName(video.FilePath), status, [], _fileColumnWidth),
             };
 
+            var trackKeys = ColumnBuilder.EnumerateTrackKeys(video).ToArray();
+
             foreach (var column in subtitleColumns)
             {
-                var tracks = video.Tracks
-                    .Where(track =>
-                        TrackKey.Build(track.Title, track.Language) == column.Key)
+                var tracks = trackKeys
+                    .Where(entry => entry.ColumnKey == column.Key)
+                    .Select(entry => entry.Track)
                     .ToList();
 
                 var cell = new TableCellViewModel(
