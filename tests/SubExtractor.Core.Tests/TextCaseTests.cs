@@ -25,6 +25,18 @@ public class TextCaseTests
         Assert.Equal("Jean-Luc picard", TextCase.Transform("jean-luc PICARD", TextCaseVariant.FirstWordCapitalized));
 
     [Fact]
+    public void First_word_capitalized_skips_leading_dash_and_space() =>
+        Assert.Equal("— Hello there", TextCase.Transform("— hello there", TextCaseVariant.FirstWordCapitalized));
+
+    [Fact]
+    public void First_word_capitalized_skips_leading_hyphen_space() =>
+        Assert.Equal("- Hello", TextCase.Transform("- hello", TextCaseVariant.FirstWordCapitalized));
+
+    [Fact]
+    public void First_word_capitalized_uppercases_first_word_after_leading_whitespace() =>
+        Assert.Equal("  Текст субтитров", TextCase.Transform("  ТЕКСТ СУБТИТРОВ", TextCaseVariant.FirstWordCapitalized));
+
+    [Fact]
     public void Capitalized_words_uppercase_the_first_letter_of_the_word() =>
         Assert.Equal("Втф-Копс", TextCase.Transform("ВТФ-КОПС", TextCaseVariant.CapitalizedWords));
 

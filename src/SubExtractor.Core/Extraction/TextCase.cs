@@ -34,6 +34,7 @@ public static class TextCase
     {
         var builder = new StringBuilder(text.Length);
         var inWord = false;
+        var sawWord = false;
         var firstLetterSeen = false;
         var chunkEnded = false;
 
@@ -43,7 +44,7 @@ public static class TextCase
             {
                 builder.Append(character);
                 inWord = false;
-                chunkEnded = true;
+                chunkEnded |= sawWord;
                 continue;
             }
 
@@ -57,6 +58,7 @@ public static class TextCase
             if (!inWord)
             {
                 inWord = true;
+                sawWord = true;
                 firstLetterSeen = false;
             }
 
