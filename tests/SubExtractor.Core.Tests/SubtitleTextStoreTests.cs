@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using SubExtractor.Core.Extraction;
 using SubExtractor.Core.Tests.TestHelpers;
 
@@ -5,13 +6,21 @@ namespace SubExtractor.Core.Tests;
 
 public sealed class SubtitleTextStoreTests
 {
+    private static TextRule Text(string pattern) =>
+        new(
+            true,
+            new TextRuleCondition(pattern, false, false, System.Text.RegularExpressions.RegexOptions.None),
+            TextRuleAction.ReplaceText,
+            "",
+            null);
+
     [Fact]
     public void Saved_folder_rules_survive_a_new_store_instance()
     {
         using var temp = new TempDirectory();
         var dataDirectory = Path.Combine(temp.Path, "Data");
         var folder = Path.Combine(temp.Path, "Films");
-        string[] rules = ["@ субтитров", "#ad", "Full line"];
+        TextRule[] rules = [Text("@ субтитров"), Text("#ad"), Text("Full line")];
 
         new SubtitleTextStore(dataDirectory).SetFolderRules(folder, rules);
 
@@ -35,7 +44,7 @@ public sealed class SubtitleTextStoreTests
         var folder = Path.Combine(temp.Path, "Films");
         var store = new SubtitleTextStore(dataDirectory);
 
-        store.SetFolderRules(folder, ["Ad"]);
+        store.SetFolderRules(folder, [Text("Ad")]);
         store.SetFolderRules(folder, []);
 
         Assert.Empty(new SubtitleTextStore(dataDirectory).GetFolderRules(folder));
@@ -50,7 +59,7 @@ public sealed class SubtitleTextStoreTests
         using var temp = new TempDirectory();
         var dataDirectory = Path.Combine(temp.Path, "Data");
         var folder = Path.Combine(temp.Path, "Films");
-        string[] rules = ["Ad"];
+        TextRule[] rules = [Text("Ad")];
 
         new SubtitleTextStore(dataDirectory).SetFolderRules(folder, rules);
 
@@ -67,11 +76,11 @@ public sealed class SubtitleTextStoreTests
         var first = Path.Combine(temp.Path, "First");
         var second = Path.Combine(temp.Path, "Second");
 
-        store.SetFolderRules(first, ["First rule"]);
-        store.SetFolderRules(second, ["Second rule"]);
+        store.SetFolderRules(first, [Text("First rule")]);
+        store.SetFolderRules(second, [Text("Second rule")]);
 
-        Assert.Equal(["First rule"], store.GetFolderRules(first));
-        Assert.Equal(["Second rule"], store.GetFolderRules(second));
+        Assert.Equal([Text("First rule")], store.GetFolderRules(first));
+        Assert.Equal([Text("Second rule")], store.GetFolderRules(second));
     }
 
     [Fact]
@@ -79,7 +88,7 @@ public sealed class SubtitleTextStoreTests
     {
         using var temp = new TempDirectory();
         var dataDirectory = Path.Combine(temp.Path, "Data");
-        string[] rules = ["Global ad", "@watermark", "##literal hash"];
+        TextRule[] rules = [Text("Global ad"), Text("watermark"), Text("literal hash")];
 
         new SubtitleTextStore(dataDirectory).SetGlobalRules(rules);
 
@@ -93,7 +102,7 @@ public sealed class SubtitleTextStoreTests
         var dataDirectory = Path.Combine(temp.Path, "Data");
         var store = new SubtitleTextStore(dataDirectory);
 
-        store.SetGlobalRules(["Ad"]);
+        store.SetGlobalRules([Text("Ad")]);
         store.SetGlobalRules([]);
 
         Assert.Empty(new SubtitleTextStore(dataDirectory).GetGlobalRules());
@@ -106,15 +115,39 @@ public sealed class SubtitleTextStoreTests
         var store = new SubtitleTextStore(Path.Combine(temp.Path, "Data"));
         var folder = Path.Combine(temp.Path, "Films");
 
-        store.SetFolderRules(folder, ["Folder rule"]);
-        store.SetGlobalRules(["Global rule"]);
+        store.SetFolderRules(folder, [Text("Folder rule")]);
+        store.SetGlobalRules([Text("Global rule")]);
         store.SetFolderRules(folder, []);
 
-        Assert.Equal(["Global rule"], store.GetGlobalRules());
+        Assert.Equal([Text("Global rule")], store.GetGlobalRules());
 
-        store.SetFolderRules(folder, ["Folder rule"]);
+        store.SetFolderRules(folder, [Text("Folder rule")]);
         store.SetGlobalRules([]);
 
-        Assert.Equal(["Folder rule"], store.GetFolderRules(folder));
+        Assert.Equal([Text("Folder rule")], store.GetFolderRules(folder));
+    }
+
+    [Fact]
+    public void Non_json_rules_value_yields_no_rules()
+    {
+        using var temp = new TempDirectory();
+        var dataDirectory = Path.Combine(temp.Path, "Data");
+        var folder = Path.Combine(temp.Path, "Films");
+        var store = new SubtitleTextStore(dataDirectory);
+        store.SetFolderRules(folder, [Text("Ad")]);
+
+        using (var connection = new SqliteConnection(
+                   new SqliteConnectionStringBuilder
+                   {
+                       DataSource = Path.Combine(dataDirectory, "subtitle-shifts.db"),
+                   }.ToString()))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE subtitle_text_removals SET rules = 'not json'";
+            command.ExecuteNonQuery();
+        }
+
+        Assert.Empty(new SubtitleTextStore(dataDirectory).GetFolderRules(folder));
     }
 }

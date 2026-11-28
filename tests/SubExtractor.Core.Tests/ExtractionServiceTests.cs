@@ -7,6 +7,14 @@ namespace SubExtractor.Core.Tests;
 
 public class ExtractionServiceTests
 {
+    private static TextRule TextRule(string pattern) =>
+        new(
+            true,
+            new TextRuleCondition(pattern, false, false, System.Text.RegularExpressions.RegexOptions.None),
+            TextRuleAction.ReplaceText,
+            "",
+            null);
+
     [Fact]
     public async Task Extract_moves_temp_to_final_and_removes_temp()
     {
@@ -252,7 +260,7 @@ public class ExtractionServiceTests
         var runner = new WritingProcessRunner("1\n00:00:05,052 --> 00:00:06,251\nText\n");
 
         var summary = await new ExtractionService(runner, "ffmpeg.exe")
-            .ExtractAsync([plan], TimeSpan.Zero, ["Text"], new RecordingExtractionSink(),
+            .ExtractAsync([plan], TimeSpan.Zero, [TextRule("Text")], new RecordingExtractionSink(),
                 CancellationToken.None);
 
         Assert.Equal(1, summary.Succeeded);
@@ -270,7 +278,7 @@ public class ExtractionServiceTests
         var runner = new WritingProcessRunner("1\n00:00:05,052 --> 00:00:06,251\nText\n");
 
         var summary = await new ExtractionService(runner, "ffmpeg.exe")
-            .ExtractAsync([plan], TimeSpan.FromSeconds(1), ["Text"], new RecordingExtractionSink(),
+            .ExtractAsync([plan], TimeSpan.FromSeconds(1), [TextRule("Text")], new RecordingExtractionSink(),
                 CancellationToken.None);
 
         Assert.Equal(1, summary.Succeeded);
@@ -289,7 +297,7 @@ public class ExtractionServiceTests
         var runner = new WritingProcessRunner(content);
 
         var summary = await new ExtractionService(runner, "ffmpeg.exe")
-            .ExtractAsync([plan], TimeSpan.Zero, ["Text"], new RecordingExtractionSink(),
+            .ExtractAsync([plan], TimeSpan.Zero, [TextRule("Text")], new RecordingExtractionSink(),
                 CancellationToken.None);
 
         Assert.Equal(1, summary.Succeeded);

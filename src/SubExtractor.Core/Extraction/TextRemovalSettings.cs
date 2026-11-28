@@ -18,11 +18,11 @@ public sealed class TextRemovalSettings
 
     public string? Folder { get; private set; }
 
-    public IReadOnlyList<string> FolderRules { get; private set; } = [];
+    public IReadOnlyList<TextRule> FolderRules { get; private set; } = [];
 
-    public IReadOnlyList<string> GlobalRules { get; private set; }
+    public IReadOnlyList<TextRule> GlobalRules { get; private set; }
 
-    public IReadOnlyList<string> EffectiveRules => [.. FolderRules, .. GlobalRules];
+    public IReadOnlyList<TextRule> EffectiveRules => [.. FolderRules, .. GlobalRules];
 
     public void SelectFolder(string? folder)
     {
@@ -33,33 +33,31 @@ public sealed class TextRemovalSettings
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public void UpdateFolderRules(IReadOnlyList<string> rules)
+    public void UpdateFolderRules(IReadOnlyList<TextRule> rules)
     {
         if (Folder is null)
         {
             return;
         }
 
-        var normalized = Normalize(rules);
-        if (FolderRules.SequenceEqual(normalized))
+        if (FolderRules.SequenceEqual(rules))
         {
             return;
         }
 
-        FolderRules = normalized;
+        FolderRules = rules;
         _folderDirty = true;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public void UpdateGlobalRules(IReadOnlyList<string> rules)
+    public void UpdateGlobalRules(IReadOnlyList<TextRule> rules)
     {
-        var normalized = Normalize(rules);
-        if (GlobalRules.SequenceEqual(normalized))
+        if (GlobalRules.SequenceEqual(rules))
         {
             return;
         }
 
-        GlobalRules = normalized;
+        GlobalRules = rules;
         _globalDirty = true;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -106,7 +104,7 @@ public sealed class TextRemovalSettings
         }
     }
 
-    private IReadOnlyList<string> LoadFolderRules(string folder)
+    private IReadOnlyList<TextRule> LoadFolderRules(string folder)
     {
         try
         {
@@ -119,7 +117,7 @@ public sealed class TextRemovalSettings
         }
     }
 
-    private IReadOnlyList<string> LoadGlobalRules()
+    private IReadOnlyList<TextRule> LoadGlobalRules()
     {
         try
         {
@@ -131,7 +129,4 @@ public sealed class TextRemovalSettings
             return [];
         }
     }
-
-    private static string[] Normalize(IReadOnlyList<string> rules) =>
-        rules.Where(rule => !string.IsNullOrWhiteSpace(rule)).ToArray();
 }

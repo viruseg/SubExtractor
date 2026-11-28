@@ -24,7 +24,7 @@ public sealed class ExtractionService
     public async Task<ExtractionSummary> ExtractAsync(
         IReadOnlyList<OutputPlan> plans,
         TimeSpan subtitleTimeShift,
-        IReadOnlyList<string> textRemovalRules,
+        IReadOnlyList<TextRule> textRemovalRules,
         IExtractionProgressSink progress,
         CancellationToken cancellationToken)
     {
@@ -80,7 +80,7 @@ public sealed class ExtractionService
     private async Task<string?> ExtractTrackAsync(
         OutputPlan plan,
         TimeSpan subtitleTimeShift,
-        IReadOnlyList<string> textRemovalRules,
+        IReadOnlyList<TextRule> textRemovalRules,
         Action<double>? onProgress,
         CancellationToken cancellationToken)
     {
@@ -133,7 +133,7 @@ public sealed class ExtractionService
 
                 if (textRemovalRules.Count > 0)
                 {
-                    SrtTextRemover.RemoveFile(tempPath, textRemovalRules);
+                    SrtTextRules.ApplyFile(tempPath, textRemovalRules);
                 }
             }
 

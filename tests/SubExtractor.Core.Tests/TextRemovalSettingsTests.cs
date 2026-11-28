@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SubExtractor.Core.Extraction;
 using SubExtractor.Core.Tests.TestHelpers;
 
@@ -5,12 +6,20 @@ namespace SubExtractor.Core.Tests;
 
 public sealed class TextRemovalSettingsTests
 {
+    private static TextRule Text(string pattern) =>
+        new(
+            true,
+            new TextRuleCondition(pattern, false, false, RegexOptions.None),
+            TextRuleAction.ReplaceText,
+            "",
+            null);
+
     [Fact]
     public void New_settings_load_global_rules()
     {
         using var temp = new TempDirectory();
         var dataDirectory = Path.Combine(temp.Path, "Data");
-        string[] rules = ["Global rule", "@watermark"];
+        TextRule[] rules = [Text("Global rule"), Text("watermark")];
         new SubtitleTextStore(dataDirectory).SetGlobalRules(rules);
 
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
@@ -26,18 +35,18 @@ public sealed class TextRemovalSettingsTests
         var first = Path.Combine(temp.Path, "First");
         var second = Path.Combine(temp.Path, "Second");
         var store = new SubtitleTextStore(dataDirectory);
-        store.SetFolderRules(first, ["First rule"]);
-        store.SetFolderRules(second, ["Second rule"]);
+        store.SetFolderRules(first, [Text("First rule")]);
+        store.SetFolderRules(second, [Text("Second rule")]);
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
 
         settings.SelectFolder(first);
 
         Assert.Equal(first, settings.Folder);
-        Assert.Equal(["First rule"], settings.FolderRules);
+        Assert.Equal([Text("First rule")], settings.FolderRules);
 
         settings.SelectFolder(second);
 
-        Assert.Equal(["Second rule"], settings.FolderRules);
+        Assert.Equal([Text("Second rule")], settings.FolderRules);
 
         settings.SelectFolder(null);
 
@@ -66,13 +75,13 @@ public sealed class TextRemovalSettingsTests
         var dataDirectory = Path.Combine(temp.Path, "Data");
         var folder = Path.Combine(temp.Path, "Films");
         var store = new SubtitleTextStore(dataDirectory);
-        store.SetFolderRules(folder, ["Folder rule"]);
-        store.SetGlobalRules(["Global rule"]);
+        store.SetFolderRules(folder, [Text("Folder rule")]);
+        store.SetGlobalRules([Text("Global rule")]);
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
 
         settings.SelectFolder(folder);
 
-        Assert.Equal(["Folder rule", "Global rule"], settings.EffectiveRules);
+        Assert.Equal([Text("Folder rule"), Text("Global rule")], settings.EffectiveRules);
     }
 
     [Fact]
@@ -84,7 +93,7 @@ public sealed class TextRemovalSettingsTests
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
         settings.SelectFolder(folder);
 
-        settings.UpdateFolderRules(["New rule"]);
+        settings.UpdateFolderRules([Text("New rule")]);
 
         Assert.Empty(new SubtitleTextStore(dataDirectory).GetFolderRules(folder));
     }
@@ -96,7 +105,7 @@ public sealed class TextRemovalSettingsTests
         var dataDirectory = Path.Combine(temp.Path, "Data");
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
 
-        settings.UpdateGlobalRules(["New rule"]);
+        settings.UpdateGlobalRules([Text("New rule")]);
 
         Assert.Empty(new SubtitleTextStore(dataDirectory).GetGlobalRules());
     }
@@ -109,16 +118,16 @@ public sealed class TextRemovalSettingsTests
         var folder = Path.Combine(temp.Path, "Films");
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
         settings.SelectFolder(folder);
-        settings.UpdateFolderRules(["Folder rule"]);
-        settings.UpdateGlobalRules(["Global rule"]);
+        settings.UpdateFolderRules([Text("Folder rule")]);
+        settings.UpdateGlobalRules([Text("Global rule")]);
 
         settings.Save();
 
         Assert.Equal(
-            ["Folder rule"],
+            [Text("Folder rule")],
             new SubtitleTextStore(dataDirectory).GetFolderRules(folder));
         Assert.Equal(
-            ["Global rule"],
+            [Text("Global rule")],
             new SubtitleTextStore(dataDirectory).GetGlobalRules());
     }
 
@@ -131,12 +140,12 @@ public sealed class TextRemovalSettingsTests
         var second = Path.Combine(temp.Path, "Second");
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
         settings.SelectFolder(first);
-        settings.UpdateFolderRules(["Edited rule"]);
+        settings.UpdateFolderRules([Text("Edited rule")]);
 
         settings.SelectFolder(second);
 
         Assert.Equal(
-            ["Edited rule"],
+            [Text("Edited rule")],
             new SubtitleTextStore(dataDirectory).GetFolderRules(first));
     }
 
@@ -147,8 +156,8 @@ public sealed class TextRemovalSettingsTests
         var dataDirectory = Path.Combine(temp.Path, "Data");
         var folder = Path.Combine(temp.Path, "Films");
         var store = new SubtitleTextStore(dataDirectory);
-        store.SetFolderRules(folder, ["Old rule"]);
-        store.SetGlobalRules(["Old global"]);
+        store.SetFolderRules(folder, [Text("Old rule")]);
+        store.SetGlobalRules([Text("Old global")]);
         var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
         settings.SelectFolder(folder);
         settings.UpdateFolderRules([]);
@@ -161,26 +170,13 @@ public sealed class TextRemovalSettingsTests
     }
 
     [Fact]
-    public void Whitespace_only_rules_are_not_stored()
-    {
-        using var temp = new TempDirectory();
-        var dataDirectory = Path.Combine(temp.Path, "Data");
-        var settings = new TextRemovalSettings(new SubtitleTextStore(dataDirectory));
-
-        settings.UpdateGlobalRules(["", "   ", "@ ", "Rule"]);
-        settings.Save();
-
-        Assert.Equal(["@ ", "Rule"], new SubtitleTextStore(dataDirectory).GetGlobalRules());
-    }
-
-    [Fact]
     public void Updating_folder_rules_without_a_folder_is_ignored()
     {
         using var temp = new TempDirectory();
         var settings = new TextRemovalSettings(
             new SubtitleTextStore(Path.Combine(temp.Path, "Data")));
 
-        settings.UpdateFolderRules(["Rule"]);
+        settings.UpdateFolderRules([Text("Rule")]);
 
         Assert.Empty(settings.FolderRules);
         Assert.Empty(settings.EffectiveRules);
@@ -195,7 +191,7 @@ public sealed class TextRemovalSettingsTests
         var changes = 0;
         settings.Changed += (_, _) => changes++;
 
-        settings.UpdateGlobalRules(["Rule"]);
+        settings.UpdateGlobalRules([Text("Rule")]);
 
         Assert.Equal(1, changes);
     }

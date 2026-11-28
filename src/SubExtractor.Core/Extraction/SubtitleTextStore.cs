@@ -9,17 +9,17 @@ public sealed class SubtitleTextStore
         _database = new SubtitleDatabase(dataDirectory);
     }
 
-    public IReadOnlyList<string> GetFolderRules(string folder)
+    public IReadOnlyList<TextRule> GetFolderRules(string folder)
     {
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT rules FROM subtitle_text_removals WHERE path_key = $key";
         command.Parameters.AddWithValue("$key", SubtitleDatabase.BuildKey(folder));
 
-        return command.ExecuteScalar() is string rules ? Split(rules) : [];
+        return command.ExecuteScalar() is string rules ? TextRuleJson.Deserialize(rules) : [];
     }
 
-    public void SetFolderRules(string folder, IReadOnlyList<string> rules)
+    public void SetFolderRules(string folder, IReadOnlyList<TextRule> rules)
     {
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
@@ -40,22 +40,22 @@ public sealed class SubtitleTextStore
                     rules = excluded.rules
                 """;
             command.Parameters.AddWithValue("$path", Path.GetFullPath(folder));
-            command.Parameters.AddWithValue("$rules", string.Join("\n", rules));
+            command.Parameters.AddWithValue("$rules", TextRuleJson.Serialize(rules));
         }
 
         command.ExecuteNonQuery();
     }
 
-    public IReadOnlyList<string> GetGlobalRules()
+    public IReadOnlyList<TextRule> GetGlobalRules()
     {
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT rules FROM subtitle_global_text_removals WHERE id = 1";
 
-        return command.ExecuteScalar() is string rules ? Split(rules) : [];
+        return command.ExecuteScalar() is string rules ? TextRuleJson.Deserialize(rules) : [];
     }
 
-    public void SetGlobalRules(IReadOnlyList<string> rules)
+    public void SetGlobalRules(IReadOnlyList<TextRule> rules)
     {
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
@@ -72,12 +72,9 @@ public sealed class SubtitleTextStore
                 VALUES (1, $rules)
                 ON CONFLICT(id) DO UPDATE SET rules = excluded.rules
                 """;
-            command.Parameters.AddWithValue("$rules", string.Join("\n", rules));
+            command.Parameters.AddWithValue("$rules", TextRuleJson.Serialize(rules));
         }
 
         command.ExecuteNonQuery();
     }
-
-    private static IReadOnlyList<string> Split(string rules) =>
-        rules.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 }

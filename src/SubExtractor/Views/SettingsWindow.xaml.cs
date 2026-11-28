@@ -127,8 +127,8 @@ public sealed partial class SettingsWindow : Window
 
         var hasFolder = _services.TextRemoval.Folder is not null;
         FolderRemovalBox.IsEnabled = hasFolder;
-        FolderRemovalBox.Text = TextRuleList.Format(_services.TextRemoval.FolderRules);
-        GlobalRemovalBox.Text = TextRuleList.Format(_services.TextRemoval.GlobalRules);
+        FolderRemovalBox.Text = TextRuleJson.Serialize(_services.TextRemoval.FolderRules);
+        GlobalRemovalBox.Text = TextRuleJson.Serialize(_services.TextRemoval.GlobalRules);
 
         _updatingRules = false;
     }
@@ -141,7 +141,7 @@ public sealed partial class SettingsWindow : Window
         }
 
         _updatingRules = true;
-        _services.TextRemoval.UpdateFolderRules(TextRuleList.Parse(FolderRemovalBox.Text));
+        _services.TextRemoval.UpdateFolderRules(TextRuleJson.Deserialize(FolderRemovalBox.Text));
         _updatingRules = false;
     }
 
@@ -153,7 +153,7 @@ public sealed partial class SettingsWindow : Window
         }
 
         _updatingRules = true;
-        _services.TextRemoval.UpdateGlobalRules(TextRuleList.Parse(GlobalRemovalBox.Text));
+        _services.TextRemoval.UpdateGlobalRules(TextRuleJson.Deserialize(GlobalRemovalBox.Text));
         _updatingRules = false;
     }
 
