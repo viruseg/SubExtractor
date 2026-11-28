@@ -81,9 +81,17 @@ public class TextRuleJsonTests
     {
         var optionsJson = options is null ? "null" : $"\"{options}\"";
         var json = "[{\"enabled\":true,\"condition\":{\"pattern\":\"a\",\"regex\":true,\"regexOptions\":" +
-                   optionsJson + ",\"action\":\"DeleteLine\"}}]";
+                   optionsJson + "},\"action\":\"DeleteLine\"}]";
 
         Assert.Empty(TextRuleJson.Deserialize(json));
+    }
+
+    [Fact]
+    public void Valid_regex_options_keep_item()
+    {
+        var json = "[{\"enabled\":true,\"condition\":{\"pattern\":\"a\",\"regex\":true,\"regexOptions\":\"IgnoreCase\"},\"action\":\"DeleteLine\"}]";
+
+        Assert.Single(TextRuleJson.Deserialize(json));
     }
 
     [Fact]
