@@ -183,7 +183,7 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        var tag = sender == FolderRulesList ? "folder" : "global";
+        var tag = ReferenceEquals(sender, FolderRulesList) ? "folder" : "global";
         _ = EditRuleAsync(row, tag);
     }
 
