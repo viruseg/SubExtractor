@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -19,8 +20,9 @@ public sealed partial class SettingsWindow : Window
     private bool _isUpdating;
     private bool _shiftReady;
     private bool _updatingShift;
-    private bool _rulesReady;
     private bool _updatingRules;
+    private readonly ObservableCollection<TextRuleRow> _folderRuleRows = [];
+    private readonly ObservableCollection<TextRuleRow> _globalRuleRows = [];
     private string? _latestVersionDisplay;
 
     public SettingsWindow(AppServices services, Window owner)
@@ -29,10 +31,11 @@ public sealed partial class SettingsWindow : Window
         _owner = owner;
         ViewModel = new SettingsViewModel();
         InitializeComponent();
+        FolderRulesList.ItemsSource = _folderRuleRows;
+        GlobalRulesList.ItemsSource = _globalRuleRows;
         LoadTimeShift();
         LoadTextRules();
         _shiftReady = true;
-        _rulesReady = true;
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
@@ -126,39 +129,113 @@ public sealed partial class SettingsWindow : Window
         _updatingRules = true;
 
         var hasFolder = _services.TextRemoval.Folder is not null;
-        FolderRemovalBox.IsEnabled = hasFolder;
-        FolderRemovalBox.Text = TextRuleJson.Serialize(_services.TextRemoval.FolderRules);
-        GlobalRemovalBox.Text = TextRuleJson.Serialize(_services.TextRemoval.GlobalRules);
+        FolderRulesList.IsEnabled = hasFolder;
+        AddFolderRuleButton.IsEnabled = hasFolder;
+        ResetRows(_folderRuleRows, _services.TextRemoval.FolderRules);
+        ResetRows(_globalRuleRows, _services.TextRemoval.GlobalRules);
 
         _updatingRules = false;
     }
 
-    private void FolderRemovalBox_TextChanged(object sender, TextChangedEventArgs e)
+    private static void ResetRows(ObservableCollection<TextRuleRow> rows, IReadOnlyList<TextRule> rules)
     {
-        if (!_rulesReady || _updatingRules)
+        rows.Clear();
+        foreach (var rule in rules)
+        {
+            rows.Add(new TextRuleRow(rule));
+        }
+    }
+
+    private void AddRuleButton_Click(object sender, RoutedEventArgs e) => _ = AddRuleAsync(sender, e);
+
+    private void EditRuleButton_Click(object sender, RoutedEventArgs e) => _ = EditRuleAsync(sender, e);
+
+    private async Task AddRuleAsync(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: var tag })
         {
             return;
         }
 
-        _updatingRules = true;
-        _services.TextRemoval.UpdateFolderRules(TextRuleJson.Deserialize(FolderRemovalBox.Text));
-        _updatingRules = false;
-    }
-
-    private void GlobalRemovalBox_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!_rulesReady || _updatingRules)
+        var rule = await RuleEditorWindow.EditAsync(this, null);
+        if (rule is null)
         {
             return;
         }
 
-        _updatingRules = true;
-        _services.TextRemoval.UpdateGlobalRules(TextRuleJson.Deserialize(GlobalRemovalBox.Text));
-        _updatingRules = false;
+        Rows(tag).Add(new TextRuleRow(rule));
+        Commit(tag);
     }
 
-    private void RemovalBox_LostFocus(object sender, RoutedEventArgs e) =>
-        _services.TextRemoval.Save();
+    private async Task EditRuleAsync(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: var tag, DataContext: TextRuleRow row })
+        {
+            return;
+        }
+
+        var rule = await RuleEditorWindow.EditAsync(this, row.Rule);
+        if (rule is null)
+        {
+            return;
+        }
+
+        var rows = Rows(tag);
+        rows[rows.IndexOf(row)] = new TextRuleRow(rule);
+        Commit(tag);
+    }
+
+    private void DeleteRuleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: var tag, DataContext: TextRuleRow row })
+        {
+            return;
+        }
+
+        Rows(tag).Remove(row);
+        Commit(tag);
+    }
+
+    private void RuleEnabled_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { Tag: var tag, DataContext: TextRuleRow row, IsChecked: var isChecked })
+        {
+            return;
+        }
+
+        row.Enabled = isChecked == true;
+        Commit(tag);
+    }
+
+    private void FolderRulesList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
+        Commit("folder");
+
+    private void GlobalRulesList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
+        Commit("global");
+
+    private ObservableCollection<TextRuleRow> Rows(object? tag) =>
+        tag is "folder" ? _folderRuleRows : _globalRuleRows;
+
+    private void Commit(object? tag)
+    {
+        if (_updatingRules)
+        {
+            return;
+        }
+
+        var rules = Rows(tag).Select(row => row.Rule).ToList();
+        _updatingRules = true;
+        if (tag is "folder")
+        {
+            _services.TextRemoval.UpdateFolderRules(rules);
+        }
+        else
+        {
+            _services.TextRemoval.UpdateGlobalRules(rules);
+        }
+
+        _updatingRules = false;
+    }
 
     private async Task CheckVersionsAsync()
     {
