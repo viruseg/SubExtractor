@@ -39,7 +39,7 @@ public sealed partial class SettingsWindow : Window
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
-        AppWindow.Resize(new SizeInt32(640, 620));
+        AppWindow.Resize(new SizeInt32(820, 620));
         WindowOwner.CenterOnOwner(this, owner);
 
         _services.Busy.Changed += Services_BusyChanged;
@@ -133,9 +133,20 @@ public sealed partial class SettingsWindow : Window
         AddFolderRuleButton.IsEnabled = hasFolder;
         ResetRows(_folderRuleRows, _services.TextRemoval.FolderRules);
         ResetRows(_globalRuleRows, _services.TextRemoval.GlobalRules);
+        UpdateTableVisibilities();
 
         _updatingRules = false;
+        ScheduleResize();
     }
+
+    private void UpdateTableVisibilities()
+    {
+        FolderRulesList.Visibility = _folderRuleRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        GlobalRulesList.Visibility = _globalRuleRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ScheduleResize() =>
+        DispatcherQueue.TryEnqueue(ResizeToContent);
 
     private static void ResetRows(ObservableCollection<TextRuleRow> rows, IReadOnlyList<TextRule> rules)
     {
@@ -147,8 +158,6 @@ public sealed partial class SettingsWindow : Window
     }
 
     private void AddRuleButton_Click(object sender, RoutedEventArgs e) => _ = AddRuleAsync(sender, e);
-
-    private void EditRuleButton_Click(object sender, RoutedEventArgs e) => _ = EditRuleAsync(sender, e);
 
     private async Task AddRuleAsync(object sender, RoutedEventArgs e)
     {
@@ -167,13 +176,19 @@ public sealed partial class SettingsWindow : Window
         Commit(tag);
     }
 
-    private async Task EditRuleAsync(object sender, RoutedEventArgs e)
+    private void RuleList_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (sender is not Button { Tag: var tag, DataContext: TextRuleRow row })
+        if (e.ClickedItem is not TextRuleRow row)
         {
             return;
         }
 
+        var tag = sender == FolderRulesList ? "folder" : "global";
+        _ = EditRuleAsync(row, tag);
+    }
+
+    private async Task EditRuleAsync(TextRuleRow row, object? tag)
+    {
         var rule = await RuleEditorWindow.EditAsync(this, row.Rule);
         if (rule is null)
         {
@@ -241,6 +256,8 @@ public sealed partial class SettingsWindow : Window
         }
 
         _updatingRules = false;
+        UpdateTableVisibilities();
+        ScheduleResize();
     }
 
     private async Task CheckVersionsAsync()

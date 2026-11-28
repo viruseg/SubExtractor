@@ -11,15 +11,19 @@ namespace SubExtractor.Views;
 public sealed partial class RuleEditorWindow : Window
 {
     private readonly bool _ruleEnabled;
+    private readonly Window _ownerWindow;
     private RegexOptions _selectedOptions;
     private TextRule? _result;
 
     private RuleEditorWindow(Window owner, TextRule? existing)
     {
         InitializeComponent();
+        _ownerWindow = owner;
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(670, 320));
+        EditorRoot.Loaded += EditorRoot_Loaded;
 
         _ruleEnabled = existing?.Enabled ?? true;
         _selectedOptions = existing?.Condition.RegexOptions ?? RegexOptions.IgnoreCase;
@@ -34,6 +38,25 @@ public sealed partial class RuleEditorWindow : Window
         ApplyActionMode();
         ApplyOptionChecks();
         RefreshValidation();
+    }
+
+    private void EditorRoot_Loaded(object sender, RoutedEventArgs e) => ResizeToContent();
+
+    private void ResizeToContent()
+    {
+        if (EditorRoot.XamlRoot is null)
+        {
+            return;
+        }
+
+        EditorRoot.UpdateLayout();
+        var scale = EditorRoot.XamlRoot.RasterizationScale;
+        var chromeHeight = AppWindow.Size.Height - AppWindow.ClientSize.Height;
+        var clientHeight = Math.Min(
+            (int)Math.Ceiling(EditorRoot.DesiredSize.Height * scale) + chromeHeight,
+            DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea.Height);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(670, clientHeight));
+        WindowOwner.CenterOnOwner(this, _ownerWindow);
     }
 
     public static Task<TextRule?> EditAsync(Window owner, TextRule? existing)
@@ -110,6 +133,7 @@ public sealed partial class RuleEditorWindow : Window
         var isRegex = RegexButton.IsChecked == true;
         MatchCaseButton.Visibility = isRegex ? Visibility.Collapsed : Visibility.Visible;
         RegexOptionsButton.Visibility = isRegex ? Visibility.Visible : Visibility.Collapsed;
+        ResizeToContent();
     }
 
     private void ApplyActionMode()
@@ -121,6 +145,7 @@ public sealed partial class RuleEditorWindow : Window
         ReplacementBox.Visibility = showReplacement ? Visibility.Visible : Visibility.Collapsed;
         CaseLabel.Visibility = showCase ? Visibility.Visible : Visibility.Collapsed;
         CaseBox.Visibility = showCase ? Visibility.Visible : Visibility.Collapsed;
+        ResizeToContent();
     }
 
     private void ApplyOptionChecks()

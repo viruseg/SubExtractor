@@ -15,86 +15,78 @@
             <Grid.Resources>
                 <DataTemplate x:Key="FolderRuleTemplate"
                               x:DataType="views:TextRuleRow">
-            <Grid MinHeight="36"
-                  ColumnSpacing="8"
-                  Padding="0,2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <CheckBox Tag="folder"
-                          IsChecked="{x:Bind Enabled, Mode=TwoWay}"
-                          Click="RuleEnabled_Click"
-                          AutomationProperties.Name="Rule enabled"
-                          VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1"
-                           Text="{x:Bind Summary, Mode=OneWay}"
-                           Opacity="{x:Bind RowOpacity, Mode=OneWay}"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center" />
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            Spacing="4"
-                            VerticalAlignment="Center">
-                    <Button Tag="folder"
-                            Click="EditRuleButton_Click"
-                            ToolTipService.ToolTip="Edit rule"
-                            AutomationProperties.Name="Edit rule"
-                            Padding="4">
-                        <FontIcon Glyph="&#xE70F;" FontSize="14" />
-                    </Button>
-                    <Button Tag="folder"
-                            Click="DeleteRuleButton_Click"
-                            ToolTipService.ToolTip="Delete rule"
-                            AutomationProperties.Name="Delete rule"
-                            Padding="4">
-                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </DataTemplate>
-        <DataTemplate x:Key="GlobalRuleTemplate"
-                      x:DataType="views:TextRuleRow">
-            <Grid MinHeight="36"
-                  ColumnSpacing="8"
-                  Padding="0,2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <CheckBox Tag="global"
-                          IsChecked="{x:Bind Enabled, Mode=TwoWay}"
-                          Click="RuleEnabled_Click"
-                          AutomationProperties.Name="Rule enabled"
-                          VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1"
-                           Text="{x:Bind Summary, Mode=OneWay}"
-                           Opacity="{x:Bind RowOpacity, Mode=OneWay}"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center" />
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            Spacing="4"
-                            VerticalAlignment="Center">
-                    <Button Tag="global"
-                            Click="EditRuleButton_Click"
-                            ToolTipService.ToolTip="Edit rule"
-                            AutomationProperties.Name="Edit rule"
-                            Padding="4">
-                        <FontIcon Glyph="&#xE70F;" FontSize="14" />
-                    </Button>
-                    <Button Tag="global"
-                            Click="DeleteRuleButton_Click"
-                            ToolTipService.ToolTip="Delete rule"
-                            AutomationProperties.Name="Delete rule"
-                            Padding="4">
-                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </DataTemplate>
+                    <Grid MinHeight="36"
+                          Padding="0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Tag="folder"
+                                  IsChecked="{x:Bind Enabled, Mode=TwoWay}"
+                                  Click="RuleEnabled_Click"
+                                  AutomationProperties.Name="Rule enabled"
+                                  HorizontalAlignment="Left"
+                                  VerticalAlignment="Center"
+                                  MinWidth="0" />
+                        <TextBlock Grid.Column="1"
+                                   Margin="8,0,0,0"
+                                   HorizontalAlignment="Left"
+                                   Text="{x:Bind Summary, Mode=OneWay}"
+                                   Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <Button Tag="folder"
+                                    Click="DeleteRuleButton_Click"
+                                    ToolTipService.ToolTip="Delete rule"
+                                    AutomationProperties.Name="Delete rule"
+                                    Padding="4">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+                <DataTemplate x:Key="GlobalRuleTemplate"
+                              x:DataType="views:TextRuleRow">
+                    <Grid MinHeight="36"
+                          Padding="0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Tag="global"
+                                  IsChecked="{x:Bind Enabled, Mode=TwoWay}"
+                                  Click="RuleEnabled_Click"
+                                  AutomationProperties.Name="Rule enabled"
+                                  HorizontalAlignment="Left"
+                                  VerticalAlignment="Center"
+                                  MinWidth="0" />
+                        <TextBlock Grid.Column="1"
+                                   Margin="8,0,0,0"
+                                   HorizontalAlignment="Left"
+                                   Text="{x:Bind Summary, Mode=OneWay}"
+                                   Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <Button Tag="global"
+                                    Click="DeleteRuleButton_Click"
+                                    ToolTipService.ToolTip="Delete rule"
+                                    AutomationProperties.Name="Delete rule"
+                                    Padding="4">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
             </Grid.Resources>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -232,10 +224,19 @@
                           CanReorderItems="True"
                           AllowDrop="True"
                           IsSwipeEnabled="False"
-                          MinHeight="96"
+                          IsItemClickEnabled="True"
+                          ItemClick="RuleList_ItemClick"
                           MaxHeight="220"
                           DragItemsCompleted="FolderRulesList_DragItemsCompleted"
-                          AutomationProperties.Name="Text removal rules for this folder" />
+                          AutomationProperties.Name="Text removal rules for this folder">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="MinHeight" Value="36" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
                 <Button x:Name="AddFolderRuleButton"
                         Tag="folder"
                         HorizontalAlignment="Left"
@@ -261,10 +262,19 @@
                           CanReorderItems="True"
                           AllowDrop="True"
                           IsSwipeEnabled="False"
-                          MinHeight="96"
+                          IsItemClickEnabled="True"
+                          ItemClick="RuleList_ItemClick"
                           MaxHeight="220"
                           DragItemsCompleted="GlobalRulesList_DragItemsCompleted"
-                          AutomationProperties.Name="Global text removal rules" />
+                          AutomationProperties.Name="Global text removal rules">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="MinHeight" Value="36" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
                 <Button x:Name="AddGlobalRuleButton"
                         Tag="global"
                         HorizontalAlignment="Left"
