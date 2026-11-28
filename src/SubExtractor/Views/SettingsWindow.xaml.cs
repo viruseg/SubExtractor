@@ -181,7 +181,13 @@ public sealed partial class SettingsWindow : Window
         }
 
         var rows = Rows(tag);
-        rows[rows.IndexOf(row)] = new TextRuleRow(rule);
+        var index = rows.IndexOf(row);
+        if (index < 0)
+        {
+            return;
+        }
+
+        rows[index] = new TextRuleRow(rule);
         Commit(tag);
     }
 
