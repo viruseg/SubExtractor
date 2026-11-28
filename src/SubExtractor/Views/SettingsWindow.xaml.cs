@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using SubExtractor.Core.Extraction;
 using SubExtractor.Core.Ffmpeg;
 using SubExtractor.Services;
@@ -166,14 +168,28 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        var rule = await RuleEditorWindow.EditAsync(this, null);
-        if (rule is null)
+        var outcome = await RuleEditorWindow.EditAsync(this, null);
+        if (outcome.Rule is null)
         {
             return;
         }
 
-        Rows(tag).Add(new TextRuleRow(rule));
+        Rows(tag).Add(new TextRuleRow(outcome.Rule));
         Commit(tag);
+    }
+
+    private void RuleRow_PointerEntered(object sender, PointerRoutedEventArgs e) =>
+        RowHover(sender, hovered: true);
+
+    private void RuleRow_PointerExited(object sender, PointerRoutedEventArgs e) =>
+        RowHover(sender, hovered: false);
+
+    private void RowHover(object sender, bool hovered)
+    {
+        if (sender is Grid row && SettingsRoot.Resources.TryGetValue("RuleHoverBrush", out var value))
+        {
+            row.Background = hovered ? (Brush)value : null;
+        }
     }
 
     private void RuleList_ItemClick(object sender, ItemClickEventArgs e)
@@ -189,8 +205,15 @@ public sealed partial class SettingsWindow : Window
 
     private async Task EditRuleAsync(TextRuleRow row, object? tag)
     {
-        var rule = await RuleEditorWindow.EditAsync(this, row.Rule);
-        if (rule is null)
+        var outcome = await RuleEditorWindow.EditAsync(this, row.Rule);
+        if (outcome.Deleted)
+        {
+            Rows(tag).Remove(row);
+            Commit(tag);
+            return;
+        }
+
+        if (outcome.Rule is null)
         {
             return;
         }
@@ -202,7 +225,7 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        rows[index] = new TextRuleRow(rule);
+        rows[index] = new TextRuleRow(outcome.Rule);
         Commit(tag);
     }
 

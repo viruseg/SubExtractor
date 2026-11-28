@@ -148,20 +148,29 @@
                    Visibility="Collapsed"
                    TextWrapping="Wrap" />
 
-        <StackPanel Grid.Row="5"
-                    Grid.ColumnSpan="2"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8">
-            <Button x:Name="CancelButton"
-                    Content="Cancel"
+        <Grid Grid.Row="5"
+              Grid.ColumnSpan="2">
+            <Button x:Name="DeleteButton"
+                    Content="Delete"
+                    HorizontalAlignment="Left"
                     MinWidth="96"
-                    Click="CancelButton_Click" />
-            <Button x:Name="OkButton"
-                    Content="OK"
-                    MinWidth="96"
-                    Style="{ThemeResource AccentButtonStyle}"
-                    Click="OkButton_Click" />
-        </StackPanel>
+                    Background="#C42B1C"
+                    Foreground="White"
+                    Visibility="Collapsed"
+                    Click="DeleteButton_Click" />
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="8">
+                <Button x:Name="CancelButton"
+                        Content="Cancel"
+                        MinWidth="96"
+                        Click="CancelButton_Click" />
+                <Button x:Name="OkButton"
+                        Content="OK"
+                        MinWidth="96"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Click="OkButton_Click" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

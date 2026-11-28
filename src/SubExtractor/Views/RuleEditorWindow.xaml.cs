@@ -8,12 +8,15 @@ using SubExtractor.Services;
 
 namespace SubExtractor.Views;
 
+public sealed record RuleEditorOutcome(TextRule? Rule, bool Deleted);
+
 public sealed partial class RuleEditorWindow : Window
 {
     private readonly bool _ruleEnabled;
     private readonly Window _ownerWindow;
     private RegexOptions _selectedOptions;
     private TextRule? _result;
+    private bool _deleteRequested;
 
     private RuleEditorWindow(Window owner, TextRule? existing)
     {
@@ -24,6 +27,7 @@ public sealed partial class RuleEditorWindow : Window
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(670, 320));
         EditorRoot.Loaded += EditorRoot_Loaded;
+        DeleteButton.Visibility = existing is null ? Visibility.Collapsed : Visibility.Visible;
 
         _ruleEnabled = existing?.Enabled ?? true;
         _selectedOptions = existing?.Condition.RegexOptions ?? RegexOptions.IgnoreCase;
@@ -59,11 +63,12 @@ public sealed partial class RuleEditorWindow : Window
         WindowOwner.CenterOnOwner(this, _ownerWindow);
     }
 
-    public static Task<TextRule?> EditAsync(Window owner, TextRule? existing)
+    public static Task<RuleEditorOutcome> EditAsync(Window owner, TextRule? existing)
     {
-        var completion = new TaskCompletionSource<TextRule?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completion = new TaskCompletionSource<RuleEditorOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         var window = new RuleEditorWindow(owner, existing);
-        window.Closed += (_, _) => completion.TrySetResult(window._result);
+        window.Closed += (_, _) =>
+            completion.TrySetResult(new RuleEditorOutcome(window._result, window._deleteRequested));
         window.Activate();
         WindowOwner.CenterOnOwner(window, owner);
 
@@ -105,6 +110,12 @@ public sealed partial class RuleEditorWindow : Window
         RefreshValidation();
 
     private void CancelButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void DeleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _deleteRequested = true;
+        Close();
+    }
 
     private void OkButton_Click(object sender, RoutedEventArgs e)
     {

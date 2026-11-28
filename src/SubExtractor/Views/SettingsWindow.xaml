@@ -13,14 +13,18 @@
               ColumnSpacing="16"
               RowSpacing="20">
             <Grid.Resources>
+                <SolidColorBrush x:Key="RuleHoverBrush"
+                                 Color="{ThemeResource SubtleFillColorSecondary}" />
                 <DataTemplate x:Key="FolderRuleTemplate"
                               x:DataType="views:TextRuleRow">
                     <Grid MinHeight="36"
-                          Padding="0,2">
+                          Padding="0,2"
+                          Background="Transparent"
+                          PointerEntered="RuleRow_PointerEntered"
+                          PointerExited="RuleRow_PointerExited">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="32" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <CheckBox Tag="folder"
                                   IsChecked="{x:Bind Enabled, Mode=TwoWay}"
@@ -36,28 +40,18 @@
                                    Opacity="{x:Bind RowOpacity, Mode=OneWay}"
                                    TextWrapping="Wrap"
                                    VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="2"
-                                    Orientation="Horizontal"
-                                    Spacing="4"
-                                    VerticalAlignment="Center">
-                            <Button Tag="folder"
-                                    Click="DeleteRuleButton_Click"
-                                    ToolTipService.ToolTip="Delete rule"
-                                    AutomationProperties.Name="Delete rule"
-                                    Padding="4">
-                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
-                            </Button>
-                        </StackPanel>
                     </Grid>
                 </DataTemplate>
                 <DataTemplate x:Key="GlobalRuleTemplate"
                               x:DataType="views:TextRuleRow">
                     <Grid MinHeight="36"
-                          Padding="0,2">
+                          Padding="0,2"
+                          Background="Transparent"
+                          PointerEntered="RuleRow_PointerEntered"
+                          PointerExited="RuleRow_PointerExited">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="32" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <CheckBox Tag="global"
                                   IsChecked="{x:Bind Enabled, Mode=TwoWay}"
@@ -73,18 +67,6 @@
                                    Opacity="{x:Bind RowOpacity, Mode=OneWay}"
                                    TextWrapping="Wrap"
                                    VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="2"
-                                    Orientation="Horizontal"
-                                    Spacing="4"
-                                    VerticalAlignment="Center">
-                            <Button Tag="global"
-                                    Click="DeleteRuleButton_Click"
-                                    ToolTipService.ToolTip="Delete rule"
-                                    AutomationProperties.Name="Delete rule"
-                                    Padding="4">
-                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
-                            </Button>
-                        </StackPanel>
                     </Grid>
                 </DataTemplate>
             </Grid.Resources>
@@ -234,6 +216,22 @@
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             <Setter Property="Padding" Value="0" />
                             <Setter Property="MinHeight" Value="36" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListViewItem">
+                                        <ListViewItemPresenter
+                                            ContentMargin="{TemplateBinding Padding}"
+                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            PointerOverBackground="Transparent"
+                                            PressedBackground="Transparent"
+                                            SelectedBackground="Transparent"
+                                            SelectedPointerOverBackground="Transparent"
+                                            SelectedPressedBackground="Transparent"
+                                            FocusBorderBrush="Transparent"
+                                            SelectionCheckMarkVisualEnabled="False" />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
                     </ListView.ItemContainerStyle>
                 </ListView>
@@ -272,6 +270,22 @@
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             <Setter Property="Padding" Value="0" />
                             <Setter Property="MinHeight" Value="36" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListViewItem">
+                                        <ListViewItemPresenter
+                                            ContentMargin="{TemplateBinding Padding}"
+                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            PointerOverBackground="Transparent"
+                                            PressedBackground="Transparent"
+                                            SelectedBackground="Transparent"
+                                            SelectedPointerOverBackground="Transparent"
+                                            SelectedPressedBackground="Transparent"
+                                            FocusBorderBrush="Transparent"
+                                            SelectionCheckMarkVisualEnabled="False" />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
                     </ListView.ItemContainerStyle>
                 </ListView>
