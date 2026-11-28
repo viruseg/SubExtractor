@@ -1,0 +1,149 @@
+using System.Text.RegularExpressions;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using SubExtractor.Core.Extraction;
+using SubExtractor.Services;
+
+namespace SubExtractor.Views;
+
+public sealed partial class RuleEditorWindow : Window
+{
+    private readonly bool _ruleEnabled;
+    private RegexOptions _selectedOptions;
+    private TextRule? _result;
+
+    private RuleEditorWindow(Window owner, TextRule? existing)
+    {
+        InitializeComponent();
+        WindowOwner.SetOwner(this, owner);
+        AppWindow.SetIcon("Assets/AppIcon.ico");
+        AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
+
+        _ruleEnabled = existing?.Enabled ?? true;
+        _selectedOptions = existing?.Condition.RegexOptions ?? RegexOptions.IgnoreCase;
+        ConditionBox.Text = existing?.Condition.Pattern ?? string.Empty;
+        MatchCaseButton.IsChecked = existing?.Condition.MatchCase ?? false;
+        RegexButton.IsChecked = existing?.Condition.IsRegex ?? false;
+        ActionBox.SelectedIndex = existing is null ? (int)TextRuleAction.ReplaceText : (int)existing.Action;
+        ReplacementBox.Text = existing?.Replacement ?? string.Empty;
+        CaseBox.SelectedIndex = (int)(existing?.CaseVariant ?? TextCaseVariant.LowerCaseWords);
+
+        ApplyRegexMode();
+        ApplyActionMode();
+        ApplyOptionChecks();
+        RefreshValidation();
+    }
+
+    public static Task<TextRule?> EditAsync(Window owner, TextRule? existing)
+    {
+        var completion = new TaskCompletionSource<TextRule?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = new RuleEditorWindow(owner, existing);
+        window.Closed += (_, _) => completion.TrySetResult(window._result);
+        window.Activate();
+        WindowOwner.CenterOnOwner(window, owner);
+
+        return completion.Task;
+    }
+
+    private void ConditionBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshValidation();
+
+    private void ReplacementBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshValidation();
+
+    private void MatchCaseButton_Click(object sender, RoutedEventArgs e) => RefreshValidation();
+
+    private void RegexButton_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyRegexMode();
+        RefreshValidation();
+    }
+
+    private void Option_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedOptions =
+            (OptionIgnoreCase.IsChecked == true ? RegexOptions.IgnoreCase : RegexOptions.None) |
+            (OptionCultureInvariant.IsChecked == true ? RegexOptions.CultureInvariant : RegexOptions.None) |
+            (OptionMultiline.IsChecked == true ? RegexOptions.Multiline : RegexOptions.None) |
+            (OptionSingleline.IsChecked == true ? RegexOptions.Singleline : RegexOptions.None) |
+            (OptionExplicitCapture.IsChecked == true ? RegexOptions.ExplicitCapture : RegexOptions.None) |
+            (OptionIgnorePatternWhitespace.IsChecked == true ? RegexOptions.IgnorePatternWhitespace : RegexOptions.None);
+
+        RefreshValidation();
+    }
+
+    private void ActionBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ApplyActionMode();
+        RefreshValidation();
+    }
+
+    private void CaseBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        RefreshValidation();
+
+    private void CancelButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void OkButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!OkButton.IsEnabled)
+        {
+            return;
+        }
+
+        var action = (TextRuleAction)ActionBox.SelectedIndex;
+        _result = new TextRule(
+            _ruleEnabled,
+            new TextRuleCondition(
+                ConditionBox.Text,
+                MatchCaseButton.IsChecked == true,
+                RegexButton.IsChecked == true,
+                _selectedOptions),
+            action,
+            action == TextRuleAction.ReplaceText ? ReplacementBox.Text : null,
+            action == TextRuleAction.ChangeCase ? (TextCaseVariant)CaseBox.SelectedIndex : null);
+
+        Close();
+    }
+
+    private void ApplyRegexMode()
+    {
+        var isRegex = RegexButton.IsChecked == true;
+        MatchCaseButton.Visibility = isRegex ? Visibility.Collapsed : Visibility.Visible;
+        RegexOptionsButton.Visibility = isRegex ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyActionMode()
+    {
+        var action = (TextRuleAction)ActionBox.SelectedIndex;
+        var showReplacement = action == TextRuleAction.ReplaceText;
+        var showCase = action == TextRuleAction.ChangeCase;
+        ReplacementLabel.Visibility = showReplacement ? Visibility.Visible : Visibility.Collapsed;
+        ReplacementBox.Visibility = showReplacement ? Visibility.Visible : Visibility.Collapsed;
+        CaseLabel.Visibility = showCase ? Visibility.Visible : Visibility.Collapsed;
+        CaseBox.Visibility = showCase ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyOptionChecks()
+    {
+        OptionIgnoreCase.IsChecked = _selectedOptions.HasFlag(RegexOptions.IgnoreCase);
+        OptionCultureInvariant.IsChecked = _selectedOptions.HasFlag(RegexOptions.CultureInvariant);
+        OptionMultiline.IsChecked = _selectedOptions.HasFlag(RegexOptions.Multiline);
+        OptionSingleline.IsChecked = _selectedOptions.HasFlag(RegexOptions.Singleline);
+        OptionExplicitCapture.IsChecked = _selectedOptions.HasFlag(RegexOptions.ExplicitCapture);
+        OptionIgnorePatternWhitespace.IsChecked = _selectedOptions.HasFlag(RegexOptions.IgnorePatternWhitespace);
+    }
+
+    private void RefreshValidation()
+    {
+        var message = TextRuleValidator.Validate(
+            ConditionBox.Text,
+            RegexButton.IsChecked == true,
+            _selectedOptions,
+            (TextRuleAction)ActionBox.SelectedIndex,
+            ReplacementBox.Text);
+
+        ValidationMessage.Text = message ?? string.Empty;
+        ValidationMessage.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
+        OkButton.IsEnabled = message is null;
+    }
+}

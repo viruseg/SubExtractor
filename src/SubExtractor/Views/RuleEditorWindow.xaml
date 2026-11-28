@@ -1,0 +1,155 @@
+<Window
+    x:Class="SubExtractor.Views.RuleEditorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Text removal rule">
+    <Grid x:Name="EditorRoot"
+          Padding="24,20,24,20"
+          RowSpacing="14"
+          Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Condition"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Grid Grid.Column="1"
+              ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="ConditionBox"
+                     MinWidth="260"
+                     AutomationProperties.Name="Rule condition"
+                     TextChanged="ConditionBox_TextChanged" />
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        VerticalAlignment="Center">
+                <ToggleButton x:Name="MatchCaseButton"
+                              Width="44"
+                              Content="Cc"
+                              ToolTipService.ToolTip="Match Case"
+                              AutomationProperties.Name="Match case"
+                              Click="MatchCaseButton_Click" />
+                <ToggleButton x:Name="RegexButton"
+                              Width="44"
+                              Content=".*"
+                              ToolTipService.ToolTip="Regex"
+                              AutomationProperties.Name="Regex"
+                              Click="RegexButton_Click" />
+                <Button x:Name="RegexOptionsButton"
+                        Width="44"
+                        Padding="0"
+                        Visibility="Collapsed"
+                        Content="&#xE712;"
+                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                        ToolTipService.ToolTip="Regex options"
+                        AutomationProperties.Name="Regex options">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <ToggleMenuFlyoutItem x:Name="OptionIgnoreCase"
+                                                  Text="IgnoreCase"
+                                                  IsChecked="True"
+                                                  Click="Option_Click" />
+                            <ToggleMenuFlyoutItem x:Name="OptionCultureInvariant"
+                                                  Text="CultureInvariant"
+                                                  Click="Option_Click" />
+                            <ToggleMenuFlyoutItem x:Name="OptionMultiline"
+                                                  Text="Multiline"
+                                                  Click="Option_Click" />
+                            <ToggleMenuFlyoutItem x:Name="OptionSingleline"
+                                                  Text="Singleline"
+                                                  Click="Option_Click" />
+                            <ToggleMenuFlyoutItem x:Name="OptionExplicitCapture"
+                                                  Text="ExplicitCapture"
+                                                  Click="Option_Click" />
+                            <ToggleMenuFlyoutItem x:Name="OptionIgnorePatternWhitespace"
+                                                  Text="IgnorePatternWhitespace"
+                                                  Click="Option_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="1"
+                   Text="Action"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <ComboBox Grid.Row="1"
+                  Grid.Column="1"
+                  x:Name="ActionBox"
+                  Width="220"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Rule action"
+                  SelectionChanged="ActionBox_SelectionChanged">
+            <ComboBoxItem Content="Replace text" />
+            <ComboBoxItem Content="Delete line" />
+            <ComboBoxItem Content="Change case" />
+        </ComboBox>
+
+        <TextBlock Grid.Row="2"
+                   x:Name="ReplacementLabel"
+                   Text="Replacement"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBox Grid.Row="2"
+                 Grid.Column="1"
+                 x:Name="ReplacementBox"
+                 AutomationProperties.Name="Replacement text"
+                 TextChanged="ReplacementBox_TextChanged" />
+
+        <TextBlock Grid.Row="3"
+                   x:Name="CaseLabel"
+                   Text="Case"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <ComboBox Grid.Row="3"
+                  Grid.Column="1"
+                  x:Name="CaseBox"
+                  Width="220"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Case variant"
+                  SelectionChanged="CaseBox_SelectionChanged">
+            <ComboBoxItem Content="lower case words" />
+            <ComboBoxItem Content="First word capitalized" />
+            <ComboBoxItem Content="Capitalized Words" />
+            <ComboBoxItem Content="UPPER CASE WORDS" />
+        </ComboBox>
+
+        <TextBlock Grid.Row="4"
+                   Grid.ColumnSpan="2"
+                   x:Name="ValidationMessage"
+                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                   Visibility="Collapsed"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Grid.Row="5"
+                    Grid.ColumnSpan="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8">
+            <Button x:Name="CancelButton"
+                    Content="Cancel"
+                    MinWidth="96"
+                    Click="CancelButton_Click" />
+            <Button x:Name="OkButton"
+                    Content="OK"
+                    MinWidth="96"
+                    Style="{ThemeResource AccentButtonStyle}"
+                    Click="OkButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>
