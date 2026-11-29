@@ -90,7 +90,7 @@ public sealed class ActivityLog : INotifyPropertyChanged
 
     private void RefreshStatus(object? sender, EventArgs e)
     {
-        var channel = Program.Sequence >= Operations.Sequence ? Program : Operations;
+        var channel = (LogChannel)sender!;
         StatusMessage = channel.LastMessage;
         StatusIsError = channel.LastIsError;
     }
