@@ -117,6 +117,7 @@ public sealed partial class MainWindow : Window
         ContentHost.IsEnabled = isEnabled;
         ContentHost.IsHitTestVisible = isEnabled;
         SettingsButton.IsEnabled = isEnabled;
+        RulesButton.IsEnabled = isEnabled;
         ExtractAllButton.IsEnabled = _isExtracting || (isEnabled && ViewModel.CanExtract);
         RefreshOpenFolderState();
 
