@@ -15,6 +15,15 @@
             <Grid.Resources>
                 <SolidColorBrush x:Key="RuleHoverBrush"
                                  Color="{ThemeResource SubtleFillColorSecondary}" />
+                <SolidColorBrush x:Key="ButtonBackground" Color="#107C10" />
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#129112" />
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#0B650B" />
+                <SolidColorBrush x:Key="ButtonBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                <SolidColorBrush x:Key="ButtonForeground" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFF" />
                 <DataTemplate x:Key="FolderRuleTemplate"
                               x:DataType="views:TextRuleRow">
                     <Grid MinHeight="36"
