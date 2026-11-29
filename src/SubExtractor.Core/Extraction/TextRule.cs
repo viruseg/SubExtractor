@@ -28,4 +28,5 @@ public sealed record TextRule(
     TextRuleCondition Condition,
     TextRuleAction Action,
     string? Replacement,
-    TextCaseVariant? CaseVariant);
+    TextCaseVariant? CaseVariant,
+    string? Title = null);

@@ -38,6 +38,11 @@ public static class TextRuleJson
                     writer.WriteString("caseVariant", rule.CaseVariant?.ToString());
                 }
 
+                if (!string.IsNullOrWhiteSpace(rule.Title))
+                {
+                    writer.WriteString("title", rule.Title);
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -142,12 +147,22 @@ public static class TextRuleJson
         var enabled = !element.TryGetProperty("enabled", out var enabledElement) ||
                       enabledElement.ValueKind != JsonValueKind.False;
 
+        var title = element.TryGetProperty("title", out var titleElement) &&
+                    titleElement.ValueKind == JsonValueKind.String
+            ? titleElement.GetString()
+            : null;
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            title = null;
+        }
+
         rule = new TextRule(
             enabled,
             new TextRuleCondition(pattern, matchCase, isRegex, options),
             action,
             replacement,
-            caseVariant);
+            caseVariant,
+            title);
 
         return true;
     }

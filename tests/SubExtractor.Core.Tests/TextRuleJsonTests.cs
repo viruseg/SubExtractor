@@ -12,7 +12,8 @@ public class TextRuleJsonTests
             new TextRuleCondition("l(ove)", false, true, RegexOptions.IgnoreCase | RegexOptions.Multiline),
             TextRuleAction.ReplaceText,
             "<$1>",
-            null),
+            null,
+            "Openers «love» \"v1\""),
         new(
             true,
             new TextRuleCondition("[A-ZА-Я]{2,}", false, true, RegexOptions.IgnoreCase),
@@ -24,7 +25,8 @@ public class TextRuleJsonTests
             new TextRuleCondition("word", true, false, RegexOptions.None),
             TextRuleAction.DeleteLine,
             null,
-            null),
+            null,
+            "The word word"),
         new(
             true,
             new TextRuleCondition(@"{\an8}", false, false, RegexOptions.None),
@@ -99,7 +101,20 @@ public class TextRuleJsonTests
         Assert.Equal(
             [Rules[2]],
             TextRuleJson.Deserialize(
-                """[{"note":"x","enabled":true,"condition":{"pattern":"word","matchCase":true,"regex":false,"hint":"y"},"action":"DeleteLine","priority":3}]"""));
+                """[{"note":"x","enabled":true,"condition":{"pattern":"word","matchCase":true,"regex":false,"hint":"y"},"action":"DeleteLine","priority":3,"title":"The word word"}]"""));
+
+    [Fact]
+    public void Missing_title_yields_null_title() =>
+        Assert.Null(TextRuleJson.Deserialize(
+            """[{"enabled":true,"condition":{"pattern":"a","matchCase":false,"regex":false},"action":"DeleteLine"}]""")[0].Title);
+
+    [Fact]
+    public void Blank_title_is_normalized_to_null()
+    {
+        var rule = Rules[2] with { Title = "   " };
+
+        Assert.Null(TextRuleJson.Deserialize(TextRuleJson.Serialize([rule]))[0].Title);
+    }
 
     private static string RulesJson(TextRule rule) => TextRuleJson.Serialize([rule])[1..^1];
 }
