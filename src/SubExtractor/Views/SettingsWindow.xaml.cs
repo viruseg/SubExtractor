@@ -140,6 +140,11 @@ public sealed partial class SettingsWindow : Window
             if (check.UpdateAvailable)
             {
                 ViewModel.ShowUpdateAvailable();
+                _services.Log.Program.Add(FfmpegUpdateLog.UpdateAvailableText(check.LatestDisplay!));
+            }
+            else
+            {
+                _services.Log.Program.Add(FfmpegUpdateLog.UpToDateText(local.Display!));
             }
 
             if (check.ErrorMessage is not null)
@@ -183,6 +188,7 @@ public sealed partial class SettingsWindow : Window
                 _services.Log.Program.Add(result.WarningMessage, isError: true);
             }
 
+            _services.Log.Program.Add(FfmpegUpdateLog.UpdatedText(result.Display));
             ViewModel.ShowUpdateSucceeded(result.Display);
         }
         catch (Exception ex)
