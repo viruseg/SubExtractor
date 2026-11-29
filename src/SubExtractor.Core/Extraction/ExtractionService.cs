@@ -26,7 +26,8 @@ public sealed class ExtractionService
         TimeSpan subtitleTimeShift,
         IReadOnlyList<TextRule> textRemovalRules,
         IExtractionProgressSink progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ITextRuleSink? textRuleSink = null)
     {
         var totalOverall = plans.Count;
         var completedOverall = 0;
@@ -52,7 +53,8 @@ public sealed class ExtractionService
                     : null;
 
                 var error = await ExtractTrackAsync(
-                        plan, subtitleTimeShift, textRemovalRules, onProgress, cancellationToken)
+                        plan, subtitleTimeShift, textRemovalRules, onProgress,
+                        cancellationToken, textRuleSink)
                     .ConfigureAwait(false);
                 completedInFile++;
                 completedOverall++;
@@ -82,9 +84,11 @@ public sealed class ExtractionService
         TimeSpan subtitleTimeShift,
         IReadOnlyList<TextRule> textRemovalRules,
         Action<double>? onProgress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ITextRuleSink? textRuleSink)
     {
         var tempPath = plan.FinalPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var rulesReported = false;
 
         try
         {
@@ -133,7 +137,8 @@ public sealed class ExtractionService
 
                 if (textRemovalRules.Count > 0)
                 {
-                    SrtTextRules.ApplyFile(tempPath, textRemovalRules);
+                    rulesReported = true;
+                    SrtTextRules.ApplyFile(tempPath, textRemovalRules, textRuleSink, displayPath: plan.FinalPath);
                 }
             }
 
@@ -147,6 +152,11 @@ public sealed class ExtractionService
         }
         catch (Exception ex)
         {
+            if (rulesReported)
+            {
+                textRuleSink?.FileFailed();
+            }
+
             DeleteTemp(tempPath);
             return $"Could not write '{plan.FinalPath}': {ex.Message}";
         }

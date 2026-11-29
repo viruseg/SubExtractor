@@ -382,6 +382,78 @@ public class ExtractionServiceTests
         Assert.Contains("FileFinished:Movie.mkv", sink.Events);
     }
 
+    [Fact]
+    public async Task Extract_reports_replacements_with_the_final_path()
+    {
+        using var temp = new TempDirectory();
+        var final = Path.Combine(temp.Path, "Movie.eng.srt");
+        var plan = new OutputPlan(
+            new SubtitleTrack(Path.Combine(temp.Path, "Movie.mkv"), 2, "subrip", null, "eng"),
+            final, ".srt", "srt", SubtitleWriteMode.Copy, false);
+        var textRuleSink = new RecordingTextRuleSink();
+
+        await new ExtractionService(
+                new WritingProcessRunner("1\n00:00:11,052 --> 00:00:12,251\nabc\n"), "ffmpeg.exe")
+            .ExtractAsync(
+                [plan], TimeSpan.Zero, [ReplacementRule("abc", "x")],
+                new RecordingExtractionSink(), CancellationToken.None, textRuleSink);
+
+        Assert.Contains("FileStarted:" + final, textRuleSink.Events);
+        Assert.Contains("LineReplaced:[00:00:11]abc|x", textRuleSink.Events);
+        Assert.Contains("FileFinished:True", textRuleSink.Events);
+        Assert.DoesNotContain("FileFailed", textRuleSink.Events);
+        Assert.Equal("1\n00:00:11,052 --> 00:00:12,251\nx\n", File.ReadAllText(final));
+    }
+
+    [Fact]
+    public async Task Move_failure_after_rules_closes_the_file_as_failed()
+    {
+        using var temp = new TempDirectory();
+        var final = Path.Combine(temp.Path, "Movie.eng.srt");
+        Directory.CreateDirectory(final);
+        var plan = new OutputPlan(
+            new SubtitleTrack(Path.Combine(temp.Path, "Movie.mkv"), 2, "subrip", null, "eng"),
+            final, ".srt", "srt", SubtitleWriteMode.Copy, false);
+        var textRuleSink = new RecordingTextRuleSink();
+
+        var summary = await new ExtractionService(
+                new WritingProcessRunner("1\n00:00:11,052 --> 00:00:12,251\nabc\n"), "ffmpeg.exe")
+            .ExtractAsync(
+                [plan], TimeSpan.Zero, [ReplacementRule("abc", "x")],
+                new RecordingExtractionSink(), CancellationToken.None, textRuleSink);
+
+        Assert.Equal(1, summary.Failed);
+        Assert.Equal(
+            ["FileStarted:" + final, "LineReplaced:[00:00:11]abc|x", "FileFinished:True", "FileFailed"],
+            textRuleSink.Events);
+    }
+
+    [Fact]
+    public async Task Ffmpeg_failure_reports_no_rule_events()
+    {
+        using var temp = new TempDirectory();
+        var plan = new OutputPlan(
+            new SubtitleTrack(Path.Combine(temp.Path, "Movie.mkv"), 2, "subrip", null, "eng"),
+            Path.Combine(temp.Path, "Movie.eng.srt"), ".srt", "srt", SubtitleWriteMode.Copy, false);
+        var textRuleSink = new RecordingTextRuleSink();
+
+        await new ExtractionService(
+                new WritingProcessRunner("1\n00:00:11,052 --> 00:00:12,251\nabc\n", 1), "ffmpeg.exe")
+            .ExtractAsync(
+                [plan], TimeSpan.Zero, [ReplacementRule("abc", "x")],
+                new RecordingExtractionSink(), CancellationToken.None, textRuleSink);
+
+        Assert.Empty(textRuleSink.Events);
+    }
+
+    private static TextRule ReplacementRule(string pattern, string replacement) =>
+        new(
+            true,
+            new TextRuleCondition(pattern, false, false, System.Text.RegularExpressions.RegexOptions.None),
+            TextRuleAction.ReplaceText,
+            replacement,
+            null);
+
     private sealed class WritingProcessRunner(string content, int exitCode = 0) : IProcessRunner
     {
         public List<IReadOnlyList<string>> Calls { get; } = [];
