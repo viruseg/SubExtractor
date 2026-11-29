@@ -36,7 +36,7 @@ public sealed class FfmpegBootstrapper
 
         while (true)
         {
-            _log.BeginOperation("Downloading ffmpeg");
+            _log.BeginOperation("Downloading ffmpeg", _log.Program);
             _log.SetProgress(0);
 
             var progress = new InstallProgress(_log, owner.DispatcherQueue);
@@ -53,13 +53,13 @@ public sealed class FfmpegBootstrapper
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
                 {
-                    _log.Add("FFmpeg installation cancelled.");
+                    _log.Program.Add("FFmpeg installation cancelled.");
                     _log.EndOperation();
                     return false;
                 }
                 catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
                 {
-                    _log.Add($"FFmpeg installation failed: {ex.Message}", isError: true);
+                    _log.Program.Add($"FFmpeg installation failed: {ex.Message}", isError: true);
                     _log.EndOperation();
                     await ShowDataNotWritableAsync(owner);
                     return false;
@@ -69,7 +69,7 @@ public sealed class FfmpegBootstrapper
                     var message = ex is OperationCanceledException
                         ? "The download timed out. Check your connection and try again."
                         : ex.Message;
-                    _log.Add(message, isError: true);
+                    _log.Program.Add(message, isError: true);
                     _log.EndOperation();
                     var choice = await ShowRetryDialogAsync(owner, message);
 
@@ -86,7 +86,7 @@ public sealed class FfmpegBootstrapper
                 }
             }
 
-            _log.Add("FFmpeg is ready.");
+            _log.Program.Add("FFmpeg is ready.");
             _log.EndOperation();
             return true;
         }
@@ -151,28 +151,28 @@ public sealed class FfmpegBootstrapper
 
                     if (_downloadEntry is null)
                     {
-                        _downloadEntry = log.Add(message);
+                        _downloadEntry = log.Program.Add(message);
                     }
                     else
                     {
-                        log.Update(_downloadEntry, message);
+                        log.Program.Update(_downloadEntry, message);
                     }
 
                     log.SetProgress(value.Percent);
                     break;
 
                 case FfmpegInstallStage.Verifying:
-                    log.Add("Verifying the download");
+                    log.Program.Add("Verifying the download");
                     log.SetProgress(null);
                     break;
 
                 case FfmpegInstallStage.Extracting:
-                    log.Add("Extracting ffmpeg");
+                    log.Program.Add("Extracting ffmpeg");
                     log.SetProgress(null);
                     break;
 
                 case FfmpegInstallStage.Installing:
-                    log.Add("Installing ffmpeg");
+                    log.Program.Add("Installing ffmpeg");
                     log.SetProgress(null);
                     break;
 

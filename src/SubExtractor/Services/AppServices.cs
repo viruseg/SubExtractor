@@ -27,10 +27,10 @@ public sealed class AppServices
         Log = new ActivityLog();
         TimeShift = new FolderTimeShift(new SubtitleShiftStore(DataDirectory));
         TimeShift.PersistenceFailed += (_, exception) =>
-            Log.Add($"Couldn't access saved subtitle time shifts: {exception.Message}", isError: true);
+            Log.Program.Add($"Couldn't access saved subtitle time shifts: {exception.Message}", isError: true);
         TextRemoval = new TextRemovalSettings(new SubtitleTextStore(DataDirectory));
         TextRemoval.PersistenceFailed += (_, exception) =>
-            Log.Add($"Couldn't access saved text removal rules: {exception.Message}", isError: true);
+            Log.Program.Add($"Couldn't access saved text removal rules: {exception.Message}", isError: true);
         Bootstrapper = new FfmpegBootstrapper(Ffmpeg, Busy, Operations, Log);
         FolderOpener = new FolderOpener();
     }

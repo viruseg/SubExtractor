@@ -12,7 +12,7 @@ public sealed class ExtractionProgressSink(ActivityLog log, DispatcherQueue disp
     public void FileStarted(string videoPath, int completedOverall, int totalOverall) =>
         Post(() =>
         {
-            var entry = log.Add($"{NameOf(videoPath)} — 0%");
+            var entry = log.Operations.Add($"{NameOf(videoPath)} — 0%");
             _entries[videoPath] = entry;
             SetProgress(
                 ExtractionProgress.Fraction(completedOverall, 0, totalOverall), live: false);
@@ -56,7 +56,7 @@ public sealed class ExtractionProgressSink(ActivityLog log, DispatcherQueue disp
         Post(() =>
         {
             UpdateEntry(videoPath, completedInFile, totalInFile, live: false);
-            log.Add(error, isError: true);
+            log.Operations.Add(error, isError: true);
             SetProgress(
                 ExtractionProgress.Fraction(completedOverall, 0, totalOverall), live: false);
         });
@@ -67,11 +67,11 @@ public sealed class ExtractionProgressSink(ActivityLog log, DispatcherQueue disp
             var message = $"{NameOf(videoPath)} — 100%";
             if (_entries.TryGetValue(videoPath, out var entry))
             {
-                log.Update(entry, message);
+                log.Operations.Update(entry, message);
             }
             else
             {
-                log.Add(message);
+                log.Operations.Add(message);
             }
         });
 
@@ -91,11 +91,11 @@ public sealed class ExtractionProgressSink(ActivityLog log, DispatcherQueue disp
         var message = $"{NameOf(videoPath)} — {percent}%";
         if (_entries.TryGetValue(videoPath, out var entry))
         {
-            log.Update(entry, message);
+            log.Operations.Update(entry, message);
         }
         else
         {
-            log.Add(message);
+            log.Operations.Add(message);
         }
     }
 

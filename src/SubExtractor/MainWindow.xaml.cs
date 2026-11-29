@@ -86,7 +86,7 @@ public sealed partial class MainWindow : Window
 
     private void Log_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ActivityLog.LastIsError))
+        if (e.PropertyName == nameof(ActivityLog.StatusIsError))
         {
             ApplyStatusForeground();
             return;
@@ -109,7 +109,7 @@ public sealed partial class MainWindow : Window
 
     private void ApplyStatusForeground() =>
         StatusTextBlock.Foreground = (Brush)Application.Current.Resources[
-            Log.LastIsError ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
+            Log.StatusIsError ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush"];
 
     private void ApplyBusyState()
     {
@@ -214,7 +214,7 @@ public sealed partial class MainWindow : Window
         var result = _services.FolderOpener.Open(path);
         if (!result.Opened && result.ErrorMessage is { } error)
         {
-            _services.Log.Add(error, isError: true);
+            _services.Log.Program.Add(error, isError: true);
             RefreshOpenFolderState();
         }
     }
@@ -443,7 +443,7 @@ public sealed partial class MainWindow : Window
 
         var log = _services.Log;
         log.BeginOperation("Scanning");
-        log.Add(ScanReportBuilder.StartedText(folder));
+        log.Operations.Add(ScanReportBuilder.StartedText(folder));
         log.SetProgress(0);
 
         try
@@ -472,7 +472,7 @@ public sealed partial class MainWindow : Window
             catch (OperationCanceledException)
             {
                 await sink.FlushAsync();
-                log.Add("Scan cancelled.");
+                log.Operations.Add("Scan cancelled.");
                 ViewModel.SetVideos([]);
                 ViewModel.EmptyStateText = "Scan cancelled.";
                 return;
@@ -490,7 +490,7 @@ public sealed partial class MainWindow : Window
 
                 ClearResults(emptyStateText);
                 await sink.FlushAsync();
-                log.Add(report.SummaryText);
+                log.Operations.Add(report.SummaryText);
                 return;
             }
 
@@ -504,7 +504,7 @@ public sealed partial class MainWindow : Window
             }
 
             await sink.FlushAsync();
-            log.Add(report.SummaryText);
+            log.Operations.Add(report.SummaryText);
         }
         finally
         {
@@ -644,7 +644,7 @@ public sealed partial class MainWindow : Window
 
             log.BeginOperation("Extracting");
             started = true;
-            log.Add("Extraction started");
+            log.Operations.Add("Extraction started");
             log.SetProgress(0);
             SetExtractionPhase(ExtractionPhase.Running);
 
@@ -663,7 +663,7 @@ public sealed partial class MainWindow : Window
                         var overwrite = await _services.OverwriteRecycler.RecycleAsync(plans, cts.Token);
                         foreach (var message in ExtractionReport.RecycleFailureMessages(overwrite.Failures))
                         {
-                            log.Add(message, isError: true);
+                            log.Operations.Add(message, isError: true);
                         }
 
                         if (timeShift != TimeSpan.Zero || textRemovalRules.Count > 0)
@@ -673,7 +673,7 @@ public sealed partial class MainWindow : Window
                                          timeShift != TimeSpan.Zero,
                                          textRemovalRules.Count > 0))
                             {
-                                log.Add(message);
+                                log.Operations.Add(message);
                             }
                         }
 
@@ -690,22 +690,22 @@ public sealed partial class MainWindow : Window
             catch (OperationCanceledException)
             {
                 await sink.FlushAsync();
-                log.Add("Extraction cancelled.");
+                log.Operations.Add("Extraction cancelled.");
                 return;
             }
             catch (Exception ex)
             {
                 await sink.FlushAsync();
-                log.Add($"Extraction failed: {ex.Message}", isError: true);
+                log.Operations.Add($"Extraction failed: {ex.Message}", isError: true);
                 return;
             }
 
             await sink.FlushAsync();
-            log.Add(ExtractionReport.SummaryText(summary));
+            log.Operations.Add(ExtractionReport.SummaryText(summary));
         }
         catch (Exception ex)
         {
-            log.Add($"Extraction failed: {ex.Message}", isError: true);
+            log.Operations.Add($"Extraction failed: {ex.Message}", isError: true);
         }
         finally
         {

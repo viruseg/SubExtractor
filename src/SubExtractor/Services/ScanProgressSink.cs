@@ -11,7 +11,7 @@ public sealed class ScanProgressSink(ActivityLog log, DispatcherQueue dispatcher
     public void FileStarted(string filePath, int completedFiles, int totalFiles) =>
         Post(() =>
         {
-            var entry = log.Add($"{NameOf(filePath)} — 0%");
+            var entry = log.Operations.Add($"{NameOf(filePath)} — 0%");
             _entries[filePath] = entry;
             SetProgress(completedFiles, totalFiles);
         });
@@ -22,11 +22,11 @@ public sealed class ScanProgressSink(ActivityLog log, DispatcherQueue dispatcher
             var message = $"{NameOf(filePath)} — 100% ({trackCount} subtitles)";
             if (_entries.TryGetValue(filePath, out var entry))
             {
-                log.Update(entry, message);
+                log.Operations.Update(entry, message);
             }
             else
             {
-                log.Add(message);
+                log.Operations.Add(message);
             }
 
             SetProgress(completedFiles, totalFiles);
@@ -38,18 +38,18 @@ public sealed class ScanProgressSink(ActivityLog log, DispatcherQueue dispatcher
             var message = $"{NameOf(filePath)} — failed: {error}";
             if (_entries.TryGetValue(filePath, out var entry))
             {
-                log.Update(entry, message, isError: true);
+                log.Operations.Update(entry, message, isError: true);
             }
             else
             {
-                log.Add(message, isError: true);
+                log.Operations.Add(message, isError: true);
             }
 
             SetProgress(completedFiles, totalFiles);
         });
 
     public void FolderFailed(string error) =>
-        Post(() => log.Add($"Folder failed: {error}", isError: true));
+        Post(() => log.Operations.Add($"Folder failed: {error}", isError: true));
 
     public Task FlushAsync()
     {

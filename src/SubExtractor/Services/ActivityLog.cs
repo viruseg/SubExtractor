@@ -1,15 +1,13 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using SubExtractor.ViewModels;
 
 namespace SubExtractor.Services;
 
 public sealed class ActivityLog : INotifyPropertyChanged
 {
     private string _title = "Activity log";
-    private string _lastMessage = string.Empty;
-    private bool _lastIsError;
+    private string _statusMessage = string.Empty;
+    private bool _statusIsError;
     private bool _isRunning;
     private bool _isCancelRequested;
     private double? _progress;
@@ -18,7 +16,17 @@ public sealed class ActivityLog : INotifyPropertyChanged
 
     public event EventHandler? CancelRequested;
 
-    public ObservableCollection<LogEntry> Entries { get; } = [];
+    public ActivityLog()
+    {
+        Program.Changed += RefreshStatus;
+        Operations.Changed += RefreshStatus;
+    }
+
+    public LogChannel Program { get; } = new();
+
+    public LogChannel Operations { get; } = new();
+
+    public LogChannel Replacements { get; } = new();
 
     public string Title
     {
@@ -26,16 +34,16 @@ public sealed class ActivityLog : INotifyPropertyChanged
         private set => Set(ref _title, value);
     }
 
-    public string LastMessage
+    public string StatusMessage
     {
-        get => _lastMessage;
-        private set => Set(ref _lastMessage, value);
+        get => _statusMessage;
+        private set => Set(ref _statusMessage, value);
     }
 
-    public bool LastIsError
+    public bool StatusIsError
     {
-        get => _lastIsError;
-        private set => Set(ref _lastIsError, value);
+        get => _statusIsError;
+        private set => Set(ref _statusIsError, value);
     }
 
     public bool IsRunning
@@ -56,39 +64,13 @@ public sealed class ActivityLog : INotifyPropertyChanged
         private set => Set(ref _progress, value);
     }
 
-    public void BeginOperation(string title)
+    public void BeginOperation(string title, LogChannel? separatorChannel = null)
     {
-        if (Entries.Count > 0)
-        {
-            Entries.Add(new LogEntry(
-                DateTime.Now.ToString("HH:mm:ss"), string.Empty, isSeparator: true));
-        }
-
+        (separatorChannel ?? Operations).AddSeparator();
         Title = title;
         IsCancelRequested = false;
         Progress = 0;
         IsRunning = true;
-    }
-
-    public LogEntry Add(string message, bool isError = false)
-    {
-        var entry = new LogEntry(DateTime.Now.ToString("HH:mm:ss"), message, isError);
-        Entries.Add(entry);
-        LastMessage = message;
-        LastIsError = isError;
-        return entry;
-    }
-
-    public void Update(LogEntry entry, string message, bool isError = false)
-    {
-        entry.Message = message;
-        entry.IsError = isError;
-
-        if (Entries.Count > 0 && ReferenceEquals(Entries[^1], entry))
-        {
-            LastMessage = message;
-            LastIsError = isError;
-        }
     }
 
     public void SetProgress(double? percent) => Progress = percent;
@@ -104,6 +86,13 @@ public sealed class ActivityLog : INotifyPropertyChanged
 
         IsCancelRequested = true;
         CancelRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RefreshStatus(object? sender, EventArgs e)
+    {
+        var channel = Program.Sequence >= Operations.Sequence ? Program : Operations;
+        StatusMessage = channel.LastMessage;
+        StatusIsError = channel.LastIsError;
     }
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

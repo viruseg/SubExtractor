@@ -130,7 +130,7 @@ public sealed partial class SettingsWindow : Window
 
             if (local.ErrorMessage is not null)
             {
-                _services.Log.Add(local.ErrorMessage, isError: true);
+                _services.Log.Program.Add(local.ErrorMessage, isError: true);
                 return;
             }
 
@@ -144,12 +144,12 @@ public sealed partial class SettingsWindow : Window
 
             if (check.ErrorMessage is not null)
             {
-                _services.Log.Add(check.ErrorMessage, isError: true);
+                _services.Log.Program.Add(check.ErrorMessage, isError: true);
             }
         }
         catch (Exception ex)
         {
-            _services.Log.Add($"Couldn't check for ffmpeg updates: {ex.Message}", isError: true);
+            _services.Log.Program.Add($"Couldn't check for ffmpeg updates: {ex.Message}", isError: true);
         }
         finally
         {
@@ -180,14 +180,14 @@ public sealed partial class SettingsWindow : Window
 
             if (result.WarningMessage is not null)
             {
-                _services.Log.Add(result.WarningMessage, isError: true);
+                _services.Log.Program.Add(result.WarningMessage, isError: true);
             }
 
             ViewModel.ShowUpdateSucceeded(result.Display);
         }
         catch (Exception ex)
         {
-            _services.Log.Add($"Couldn't update ffmpeg: {ex.Message}", isError: true);
+            _services.Log.Program.Add($"Couldn't update ffmpeg: {ex.Message}", isError: true);
             ViewModel.ShowUpdateFailed();
         }
         finally

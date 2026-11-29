@@ -13,10 +13,12 @@ namespace SubExtractor.Views;
 public sealed partial class ProgressWindow : Window
 {
     private readonly ActivityLog _log;
+    private readonly LogChannel _channel;
 
     public ProgressWindow(ActivityLog log, Window owner)
     {
         _log = log;
+        _channel = log.Operations;
         InitializeComponent();
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
@@ -24,9 +26,9 @@ public sealed partial class ProgressWindow : Window
         AppWindow.Resize(new SizeInt32(760, 520));
         WindowOwner.CenterOnOwner(this, owner);
 
-        LogList.ItemsSource = log.Entries;
+        LogList.ItemsSource = _channel.Entries;
         log.PropertyChanged += Log_PropertyChanged;
-        log.Entries.CollectionChanged += Entries_CollectionChanged;
+        _channel.Entries.CollectionChanged += Entries_CollectionChanged;
         RootGrid.Loaded += RootGrid_Loaded;
         Closed += OnClosed;
 
@@ -61,16 +63,16 @@ public sealed partial class ProgressWindow : Window
 
     private void ScrollToLast()
     {
-        if (_log.Entries.Count > 0)
+        if (_channel.Entries.Count > 0)
         {
-            LogList.ScrollIntoView(_log.Entries[^1]);
+            LogList.ScrollIntoView(_channel.Entries[^1]);
         }
     }
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
         _log.PropertyChanged -= Log_PropertyChanged;
-        _log.Entries.CollectionChanged -= Entries_CollectionChanged;
+        _channel.Entries.CollectionChanged -= Entries_CollectionChanged;
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

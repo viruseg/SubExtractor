@@ -342,7 +342,7 @@
                     ToolTipService.ToolTip="Show activity log"
                     Click="StatusButton_Click">
                 <TextBlock x:Name="StatusTextBlock"
-                           Text="{x:Bind Log.LastMessage, Mode=OneWay}"
+                           Text="{x:Bind Log.StatusMessage, Mode=OneWay}"
                            TextTrimming="CharacterEllipsis" />
             </Button>
             <Button x:Name="ExtractAllButton"
