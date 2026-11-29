@@ -13,12 +13,12 @@ namespace SubExtractor.Views;
 public sealed partial class ProgressWindow : Window
 {
     private readonly ActivityLog _log;
-    private readonly LogChannel _channel;
+    private LogChannel _channel;
 
     public ProgressWindow(ActivityLog log, Window owner)
     {
         _log = log;
-        _channel = log.Operations;
+        _channel = log.Program;
         InitializeComponent();
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
@@ -41,6 +41,24 @@ public sealed partial class ProgressWindow : Window
 
     private void Entries_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
         ScrollToLast();
+
+    private void LogTabs_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        var channel = ReferenceEquals(sender.SelectedItem, OperationsTab) ? _log.Operations
+            : ReferenceEquals(sender.SelectedItem, ReplacementsTab) ? _log.Replacements
+            : _log.Program;
+
+        if (ReferenceEquals(channel, _channel))
+        {
+            return;
+        }
+
+        _channel.Entries.CollectionChanged -= Entries_CollectionChanged;
+        _channel = channel;
+        LogList.ItemsSource = channel.Entries;
+        channel.Entries.CollectionChanged += Entries_CollectionChanged;
+        ScrollToLast();
+    }
 
     private void ApplyState()
     {
