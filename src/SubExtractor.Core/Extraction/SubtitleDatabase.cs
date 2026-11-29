@@ -4,7 +4,7 @@ namespace SubExtractor.Core.Extraction;
 
 internal sealed class SubtitleDatabase
 {
-    private const string DatabaseFileName = "subtitle-shifts.db";
+    private const string DatabaseFileName = "data.db";
 
     private const string CreateSchemaSql =
         """

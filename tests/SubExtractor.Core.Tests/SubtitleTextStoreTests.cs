@@ -139,7 +139,7 @@ public sealed class SubtitleTextStoreTests
         using (var connection = new SqliteConnection(
                    new SqliteConnectionStringBuilder
                    {
-                       DataSource = Path.Combine(dataDirectory, "subtitle-shifts.db"),
+                       DataSource = Path.Combine(dataDirectory, "data.db"),
                    }.ToString()))
         {
             connection.Open();
