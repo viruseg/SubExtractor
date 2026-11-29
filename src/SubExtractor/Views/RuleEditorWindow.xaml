@@ -25,14 +25,16 @@
         <TextBlock Text="Title"
                    VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <!-- WHY: template visual states re-resolve placeholder color from these keys, so PlaceholderForeground alone would not hold while focused -->
         <TextBox Grid.Column="1"
                  x:Name="TitleBox"
                  AutomationProperties.Name="Rule title"
-                 PlaceholderText="Optional">
+                 PlaceholderText="Optional"
+                 PlaceholderForeground="{ThemeResource TextFillColorDisabledBrush}">
             <TextBox.Resources>
-                <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{ThemeResource TextFillColorTertiary}" />
-                <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{ThemeResource TextFillColorTertiary}" />
-                <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{ThemeResource TextFillColorTertiary}" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{ThemeResource TextFillColorDisabled}" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{ThemeResource TextFillColorDisabled}" />
+                <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{ThemeResource TextFillColorDisabled}" />
             </TextBox.Resources>
         </TextBox>
 
