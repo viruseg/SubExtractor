@@ -18,6 +18,8 @@
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <TextBlock Text="FFmpeg version"
@@ -53,6 +55,27 @@
                     </Grid>
                 </Button>
             </StackPanel>
+
+            <StackPanel Grid.Row="1"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="12">
+                <Button x:Name="ExportButton"
+                        Content="Export settings"
+                        HorizontalAlignment="Left"
+                        Click="ExportButton_Click" />
+                <Button x:Name="ImportButton"
+                        Content="Import settings"
+                        HorizontalAlignment="Left"
+                        Click="ImportButton_Click" />
+            </StackPanel>
+
+            <Button Grid.Row="2"
+                    Grid.Column="1"
+                    x:Name="DeleteMissingFoldersButton"
+                    Content="Delete settings for missing folders"
+                    HorizontalAlignment="Left"
+                    Click="DeleteMissingFoldersButton_Click" />
         </Grid>
     </ScrollViewer>
 </Window>

@@ -6,6 +6,8 @@ using SubExtractor.Services;
 using SubExtractor.ViewModels;
 using Windows.Foundation;
 using Windows.Graphics;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace SubExtractor.Views;
 
@@ -206,6 +208,119 @@ public sealed partial class SettingsWindow : Window
         {
             ViewModel.ApplyUpdateProgress(progress);
         }
+    }
+
+    private void ExportButton_Click(object sender, RoutedEventArgs e) => _ = ExportAsync();
+
+    private void ImportButton_Click(object sender, RoutedEventArgs e) => _ = ImportAsync();
+
+    private void DeleteMissingFoldersButton_Click(object sender, RoutedEventArgs e) =>
+        _ = DeleteMissingFoldersAsync();
+
+    private void InitializeWithWindow(object picker) =>
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+
+    private async Task ExportAsync()
+    {
+        _services.TextRemoval.Save();
+
+        var picker = new FileSavePicker
+        {
+            SuggestedFileName = "SubExtractor-settings",
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+        };
+        picker.FileTypeChoices.Add("Zip archive", new List<string> { ".zip" });
+        InitializeWithWindow(picker);
+
+        var file = await picker.PickSaveFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _services.SettingsBackup.Export(file.Path);
+            _services.Log.Program.Add($"Settings exported to {file.Path}.");
+        }
+        catch (Exception exception)
+        {
+            _services.Log.Program.Add($"Couldn't export settings: {exception.Message}", isError: true);
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        if (!await ConfirmAsync(
+                "Import settings?",
+                "Importing overwrites all current settings: subtitle time shifts, folder rules, and global rules. Continue?"))
+        {
+            return;
+        }
+
+        var picker = new FileOpenPicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            ViewMode = PickerViewMode.List,
+        };
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow(picker);
+
+        var file = await picker.PickSingleFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _services.SettingsBackup.Import(file.Path);
+            _services.TimeShift.SelectFolder(_services.TimeShift.Folder);
+            _services.TextRemoval.Reload();
+            _services.Log.Program.Add("Settings imported.");
+        }
+        catch (Exception exception)
+        {
+            _services.Log.Program.Add($"Couldn't import settings: {exception.Message}", isError: true);
+        }
+    }
+
+    private async Task DeleteMissingFoldersAsync()
+    {
+        if (!await ConfirmAsync(
+                "Delete settings for missing folders?",
+                "Each folder with saved settings is checked, and settings for folders that no longer exist are deleted. Continue?"))
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = _services.FolderSettingsCleaner.DeleteMissing();
+            _services.Log.Program.Add(deleted > 0
+                ? $"Deleted settings for {deleted} missing folders."
+                : "All saved folders exist.");
+        }
+        catch (Exception exception)
+        {
+            _services.Log.Program.Add(
+                $"Couldn't delete settings for missing folders: {exception.Message}", isError: true);
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = SettingsRoot.XamlRoot,
+            Title = title,
+            Content = message,
+            PrimaryButtonText = "Continue",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private sealed class UpdateProgress(SettingsWindow window) : IProgress<FfmpegInstallProgress>

@@ -25,12 +25,16 @@ public sealed class AppServices
         Busy = new AppBusyState();
         Operations = new OperationCoordinator();
         Log = new ActivityLog();
-        TimeShift = new FolderTimeShift(new SubtitleShiftStore(DataDirectory));
+        var shifts = new SubtitleShiftStore(DataDirectory);
+        var texts = new SubtitleTextStore(DataDirectory);
+        TimeShift = new FolderTimeShift(shifts);
         TimeShift.PersistenceFailed += (_, exception) =>
             Log.Program.Add($"Couldn't access saved subtitle time shifts: {exception.Message}", isError: true);
-        TextRemoval = new TextRemovalSettings(new SubtitleTextStore(DataDirectory));
+        TextRemoval = new TextRemovalSettings(texts);
         TextRemoval.PersistenceFailed += (_, exception) =>
             Log.Program.Add($"Couldn't access saved text removal rules: {exception.Message}", isError: true);
+        SettingsBackup = new SettingsBackup(DataDirectory);
+        FolderSettingsCleaner = new FolderSettingsCleaner(shifts, texts);
         Bootstrapper = new FfmpegBootstrapper(Ffmpeg, Busy, Operations, Log);
         FolderOpener = new FolderOpener();
     }
@@ -56,6 +60,10 @@ public sealed class AppServices
     public FolderTimeShift TimeShift { get; }
 
     public TextRemovalSettings TextRemoval { get; }
+
+    public SettingsBackup SettingsBackup { get; }
+
+    public FolderSettingsCleaner FolderSettingsCleaner { get; }
 
     public FfmpegBootstrapper Bootstrapper { get; }
 
