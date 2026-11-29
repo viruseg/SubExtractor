@@ -15,6 +15,21 @@ public static class WindowOwner
         var ownerHandle = WinRT.Interop.WindowNative.GetWindowHandle(owner);
         // WHY: WinUI windows have no owner property, so the Win32 owner relationship is set directly.
         SetWindowLongPtr(childHandle, OwnerWindowIndex, ownerHandle);
+
+        if (child.AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.IsMinimizable = false;
+            presenter.IsMaximizable = false;
+        }
+
+        child.Closed += (_, _) =>
+        {
+            // WHY: destroying an active window lets the OS hand focus to a foreign app; the owner is not restored on its own.
+            if (IsWindow(ownerHandle))
+            {
+                owner.Activate();
+            }
+        };
     }
 
     public static void CenterOnOwner(Window child, Window owner)
@@ -37,4 +52,7 @@ public static class WindowOwner
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     private static extern nint SetWindowLongPtr(nint windowHandle, int index, nint newValue);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(nint windowHandle);
 }
