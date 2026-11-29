@@ -139,7 +139,7 @@ public sealed partial class SettingsWindow : Window
 
             if (check.UpdateAvailable)
             {
-                ViewModel.ShowUpdateAvailable();
+                ViewModel.ShowUpdateAvailable(check.LatestDisplay!);
                 _services.Log.Program.Add(FfmpegUpdateLog.UpdateAvailableText(check.LatestDisplay!));
             }
             else

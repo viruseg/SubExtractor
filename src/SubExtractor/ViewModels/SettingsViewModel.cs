@@ -13,6 +13,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private bool _updateProgressIndeterminate;
     private Visibility _updateVisibility = Visibility.Collapsed;
     private Visibility _updateProgressVisibility = Visibility.Collapsed;
+    private string? _updateTargetVersion;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -54,6 +55,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public void BeginCheck()
     {
+        _updateTargetVersion = null;
         UpdateVisibility = Visibility.Collapsed;
         ResetUpdateButton();
     }
@@ -62,8 +64,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public void ShowVersionError() => VersionText = "Error";
 
-    public void ShowUpdateAvailable()
+    public void ShowUpdateAvailable(string targetVersion)
     {
+        _updateTargetVersion = targetVersion;
         UpdateVisibility = Visibility.Visible;
         ResetUpdateButton();
     }
@@ -130,6 +133,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public void ShowUpdateSucceeded(string display)
     {
+        _updateTargetVersion = null;
         SetVersion(display);
         UpdateVisibility = Visibility.Collapsed;
         ResetUpdateButton();
@@ -143,7 +147,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     private void ResetUpdateButton()
     {
-        UpdateButtonText = "Update";
+        UpdateButtonText = _updateTargetVersion is null
+            ? "Update"
+            : $"Update to {_updateTargetVersion}";
         UpdateProgressValue = 0;
         UpdateProgressIndeterminate = false;
         UpdateProgressVisibility = Visibility.Collapsed;
