@@ -25,6 +25,22 @@
             </TitleBar.IconSource>
             <TitleBar.RightHeader>
                 <StackPanel Orientation="Horizontal">
+                    <Button x:Name="RulesButton"
+                            TitleBar.IsDragRegion="False"
+                            AutomationProperties.Name="Subtitle rules"
+                            ToolTipService.ToolTip="Subtitle rules"
+                            Width="46"
+                            Height="31"
+                            MinHeight="0"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            CornerRadius="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Click="RulesButton_Click">
+                        <FontIcon Glyph="&#xE71C;" FontSize="15" />
+                    </Button>
                     <Button x:Name="OpenFolderButton"
                             TitleBar.IsDragRegion="False"
                             AutomationProperties.Name="Open folder in File Explorer"

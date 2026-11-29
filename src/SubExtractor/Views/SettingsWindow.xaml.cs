@@ -1,9 +1,6 @@
-using System.Collections.ObjectModel;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using SubExtractor.Core.Extraction;
 using SubExtractor.Core.Ffmpeg;
 using SubExtractor.Services;
@@ -22,9 +19,6 @@ public sealed partial class SettingsWindow : Window
     private bool _isUpdating;
     private bool _shiftReady;
     private bool _updatingShift;
-    private bool _updatingRules;
-    private readonly ObservableCollection<TextRuleRow> _folderRuleRows = [];
-    private readonly ObservableCollection<TextRuleRow> _globalRuleRows = [];
     private string? _latestVersionDisplay;
 
     public SettingsWindow(AppServices services, Window owner)
@@ -33,10 +27,7 @@ public sealed partial class SettingsWindow : Window
         _owner = owner;
         ViewModel = new SettingsViewModel();
         InitializeComponent();
-        FolderRulesList.ItemsSource = _folderRuleRows;
-        GlobalRulesList.ItemsSource = _globalRuleRows;
         LoadTimeShift();
-        LoadTextRules();
         _shiftReady = true;
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
@@ -46,7 +37,6 @@ public sealed partial class SettingsWindow : Window
 
         _services.Busy.Changed += Services_BusyChanged;
         _services.TimeShift.Changed += TimeShift_Changed;
-        _services.TextRemoval.Changed += TextRemoval_Changed;
         SettingsRoot.Loaded += SettingsWindow_Loaded;
         AppWindow.Closing += SettingsWindow_Closing;
         Closed += SettingsWindow_Closed;
@@ -104,10 +94,8 @@ public sealed partial class SettingsWindow : Window
 
     private void SettingsWindow_Closed(object sender, WindowEventArgs args)
     {
-        _services.TextRemoval.Save();
         _services.Busy.Changed -= Services_BusyChanged;
         _services.TimeShift.Changed -= TimeShift_Changed;
-        _services.TextRemoval.Changed -= TextRemoval_Changed;
     }
 
     private void TimeShift_Changed(object? sender, EventArgs e)
@@ -116,171 +104,6 @@ public sealed partial class SettingsWindow : Window
         {
             LoadTimeShift();
         }
-    }
-
-    private void TextRemoval_Changed(object? sender, EventArgs e)
-    {
-        if (!_updatingRules)
-        {
-            LoadTextRules();
-        }
-    }
-
-    private void LoadTextRules()
-    {
-        _updatingRules = true;
-
-        var hasFolder = _services.TextRemoval.Folder is not null;
-        FolderRulesList.IsEnabled = hasFolder;
-        AddFolderRuleButton.IsEnabled = hasFolder;
-        ResetRows(_folderRuleRows, _services.TextRemoval.FolderRules);
-        ResetRows(_globalRuleRows, _services.TextRemoval.GlobalRules);
-        UpdateTableVisibilities();
-
-        _updatingRules = false;
-        ScheduleResize();
-    }
-
-    private void UpdateTableVisibilities()
-    {
-        FolderRulesList.Visibility = _folderRuleRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        GlobalRulesList.Visibility = _globalRuleRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void ScheduleResize() =>
-        DispatcherQueue.TryEnqueue(ResizeToContent);
-
-    private static void ResetRows(ObservableCollection<TextRuleRow> rows, IReadOnlyList<TextRule> rules)
-    {
-        rows.Clear();
-        foreach (var rule in rules)
-        {
-            rows.Add(new TextRuleRow(rule));
-        }
-    }
-
-    private void AddRuleButton_Click(object sender, RoutedEventArgs e) => _ = AddRuleAsync(sender, e);
-
-    private async Task AddRuleAsync(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: var tag })
-        {
-            return;
-        }
-
-        var outcome = await RuleEditorWindow.EditAsync(this, null);
-        if (outcome.Rule is null)
-        {
-            return;
-        }
-
-        Rows(tag).Add(new TextRuleRow(outcome.Rule));
-        Commit(tag);
-    }
-
-    private void RuleRow_PointerEntered(object sender, PointerRoutedEventArgs e) =>
-        RowHover(sender, hovered: true);
-
-    private void RuleRow_PointerExited(object sender, PointerRoutedEventArgs e) =>
-        RowHover(sender, hovered: false);
-
-    private void RowHover(object sender, bool hovered)
-    {
-        if (sender is Grid row && SettingsRoot.Resources.TryGetValue("RuleHoverBrush", out var value))
-        {
-            row.Background = hovered ? (Brush)value : null;
-        }
-    }
-
-    private void RuleList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is not TextRuleRow row)
-        {
-            return;
-        }
-
-        var tag = ReferenceEquals(sender, FolderRulesList) ? "folder" : "global";
-        _ = EditRuleAsync(row, tag);
-    }
-
-    private async Task EditRuleAsync(TextRuleRow row, object? tag)
-    {
-        var outcome = await RuleEditorWindow.EditAsync(this, row.Rule);
-        if (outcome.Deleted)
-        {
-            Rows(tag).Remove(row);
-            Commit(tag);
-            return;
-        }
-
-        if (outcome.Rule is null)
-        {
-            return;
-        }
-
-        var rows = Rows(tag);
-        var index = rows.IndexOf(row);
-        if (index < 0)
-        {
-            return;
-        }
-
-        rows[index] = new TextRuleRow(outcome.Rule);
-        Commit(tag);
-    }
-
-    private void DeleteRuleButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: var tag, DataContext: TextRuleRow row })
-        {
-            return;
-        }
-
-        Rows(tag).Remove(row);
-        Commit(tag);
-    }
-
-    private void RuleEnabled_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox { Tag: var tag, DataContext: TextRuleRow row, IsChecked: var isChecked })
-        {
-            return;
-        }
-
-        row.Enabled = isChecked == true;
-        Commit(tag);
-    }
-
-    private void FolderRulesList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
-        Commit("folder");
-
-    private void GlobalRulesList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
-        Commit("global");
-
-    private ObservableCollection<TextRuleRow> Rows(object? tag) =>
-        tag is "folder" ? _folderRuleRows : _globalRuleRows;
-
-    private void Commit(object? tag)
-    {
-        if (_updatingRules)
-        {
-            return;
-        }
-
-        var rules = Rows(tag).Select(row => row.Rule).ToList();
-        _updatingRules = true;
-        if (tag is "folder")
-        {
-            _services.TextRemoval.UpdateFolderRules(rules);
-        }
-        else
-        {
-            _services.TextRemoval.UpdateGlobalRules(rules);
-        }
-
-        _updatingRules = false;
-        UpdateTableVisibilities();
-        ScheduleResize();
     }
 
     private async Task CheckVersionsAsync()

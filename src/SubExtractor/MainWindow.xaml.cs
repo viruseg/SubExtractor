@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
     private readonly Brush _folderDropBrush;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _folderStateTimer;
     private SettingsWindow? _settingsWindow;
+    private SubtitleRulesWindow? _rulesWindow;
     private ProgressWindow? _logWindow;
     private bool _startupStarted;
     private bool _suppressFolderCommit;
@@ -175,6 +176,20 @@ public sealed partial class MainWindow : Window
         settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow = settingsWindow;
         settingsWindow.Activate();
+    }
+
+    private void RulesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rulesWindow is not null)
+        {
+            _rulesWindow.Activate();
+            return;
+        }
+
+        var rulesWindow = new SubtitleRulesWindow(_services, this);
+        rulesWindow.Closed += (_, _) => _rulesWindow = null;
+        _rulesWindow = rulesWindow;
+        rulesWindow.Activate();
     }
 
     private void OpenFolderButton_Click(object sender, RoutedEventArgs e) => _ = OpenFolderAsync();
