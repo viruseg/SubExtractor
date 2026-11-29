@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.UI.Xaml;
 using SubExtractor.Core.Extraction;
 
 namespace SubExtractor.Views;
@@ -18,6 +19,10 @@ public sealed class TextRuleRow : INotifyPropertyChanged
     public TextRule Rule => _rule;
 
     public string Summary { get; }
+
+    public string TitlePrefix => _rule.Title is null ? string.Empty : $"{_rule.Title}:";
+
+    public Visibility TitleVisibility => _rule.Title is null ? Visibility.Collapsed : Visibility.Visible;
 
     public double RowOpacity => _rule.Enabled ? 1.0 : 0.5;
 

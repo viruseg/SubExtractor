@@ -42,13 +42,24 @@
                                   HorizontalAlignment="Left"
                                   VerticalAlignment="Center"
                                   MinWidth="0" />
-                        <TextBlock Grid.Column="1"
-                                   Margin="8,0,0,0"
-                                   HorizontalAlignment="Left"
-                                   Text="{x:Bind Summary, Mode=OneWay}"
-                                   Opacity="{x:Bind RowOpacity, Mode=OneWay}"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center" />
+                        <Grid Grid.Column="1"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock FontWeight="Bold"
+                                       Margin="0,0,4,0"
+                                       Text="{x:Bind TitlePrefix, Mode=OneWay}"
+                                       Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
+                                       Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{x:Bind Summary, Mode=OneWay}"
+                                       Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
                     </Grid>
                 </DataTemplate>
                 <DataTemplate x:Key="GlobalRuleTemplate"
@@ -69,13 +80,24 @@
                                   HorizontalAlignment="Left"
                                   VerticalAlignment="Center"
                                   MinWidth="0" />
-                        <TextBlock Grid.Column="1"
-                                   Margin="8,0,0,0"
-                                   HorizontalAlignment="Left"
-                                   Text="{x:Bind Summary, Mode=OneWay}"
-                                   Opacity="{x:Bind RowOpacity, Mode=OneWay}"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center" />
+                        <Grid Grid.Column="1"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock FontWeight="Bold"
+                                       Margin="0,0,4,0"
+                                       Text="{x:Bind TitlePrefix, Mode=OneWay}"
+                                       Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
+                                       Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{x:Bind Summary, Mode=OneWay}"
+                                       Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
                     </Grid>
                 </DataTemplate>
             </Grid.Resources>
