@@ -195,4 +195,39 @@ public sealed class TextRemovalSettingsTests
 
         Assert.Equal(1, changes);
     }
+
+    [Fact]
+    public void Reload_discards_unsaved_edits_and_restores_store_values()
+    {
+        using var temp = new TempDirectory();
+        var dataDirectory = Path.Combine(temp.Path, "Data");
+        var folder = Path.Combine(temp.Path, "Films");
+        var store = new SubtitleTextStore(dataDirectory);
+        store.SetFolderRules(folder, [Text("Saved rule")]);
+        TextRule[] globals = [Text("Saved global")];
+        store.SetGlobalRules(globals);
+        var settings = new TextRemovalSettings(store);
+        settings.SelectFolder(folder);
+        settings.UpdateFolderRules([Text("Unsaved rule")]);
+        settings.UpdateGlobalRules([Text("Unsaved global")]);
+
+        settings.Reload();
+
+        Assert.Equal([Text("Saved rule")], settings.FolderRules);
+        Assert.Equal(globals, settings.GlobalRules);
+    }
+
+    [Fact]
+    public void Reload_raises_changed()
+    {
+        using var temp = new TempDirectory();
+        var settings = new TextRemovalSettings(
+            new SubtitleTextStore(Path.Combine(temp.Path, "Data")));
+        var changes = 0;
+        settings.Changed += (_, _) => changes++;
+
+        settings.Reload();
+
+        Assert.Equal(1, changes);
+    }
 }

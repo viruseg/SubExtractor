@@ -68,6 +68,15 @@ public sealed class TextRemovalSettings
         SaveGlobalRules();
     }
 
+    public void Reload()
+    {
+        FolderRules = Folder is null ? [] : LoadFolderRules(Folder);
+        GlobalRules = LoadGlobalRules();
+        _folderDirty = false;
+        _globalDirty = false;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     private void SaveFolderRules()
     {
         if (!_folderDirty || Folder is not { } folder)
