@@ -649,6 +649,7 @@ public sealed partial class MainWindow : Window
             SetExtractionPhase(ExtractionPhase.Running);
 
             var sink = new ExtractionProgressSink(log, DispatcherQueue);
+            var textRuleSink = new ReplacementLogSink(log.Replacements, DispatcherQueue);
 
             ExtractionSummary summary;
             try
@@ -678,7 +679,8 @@ public sealed partial class MainWindow : Window
                         }
 
                         summary = await _services.Extractor.ExtractAsync(
-                            overwrite.ExtractablePlans, timeShift, textRemovalRules, sink, cts.Token);
+                            overwrite.ExtractablePlans, timeShift, textRemovalRules, sink,
+                            cts.Token, textRuleSink);
                     }
                     finally
                     {
