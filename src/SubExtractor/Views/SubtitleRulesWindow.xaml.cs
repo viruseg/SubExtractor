@@ -15,6 +15,8 @@ public sealed partial class SubtitleRulesWindow : Window
     private readonly AppServices _services;
     private readonly Window _owner;
     private bool _updatingRules;
+    private bool _shiftReady;
+    private bool _updatingShift;
     private readonly ObservableCollection<TextRuleRow> _folderRuleRows = [];
     private readonly ObservableCollection<TextRuleRow> _globalRuleRows = [];
 
@@ -26,6 +28,8 @@ public sealed partial class SubtitleRulesWindow : Window
         FolderRulesList.ItemsSource = _folderRuleRows;
         GlobalRulesList.ItemsSource = _globalRuleRows;
         LoadTextRules();
+        LoadTimeShift();
+        _shiftReady = true;
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
@@ -34,6 +38,7 @@ public sealed partial class SubtitleRulesWindow : Window
 
         _services.Busy.Changed += Services_BusyChanged;
         _services.TextRemoval.Changed += TextRemoval_Changed;
+        _services.TimeShift.Changed += TimeShift_Changed;
         RulesRoot.SizeChanged += RulesRoot_SizeChanged;
         Closed += RulesWindow_Closed;
     }
@@ -60,7 +65,16 @@ public sealed partial class SubtitleRulesWindow : Window
         _services.TextRemoval.Save();
         _services.Busy.Changed -= Services_BusyChanged;
         _services.TextRemoval.Changed -= TextRemoval_Changed;
+        _services.TimeShift.Changed -= TimeShift_Changed;
         RulesRoot.SizeChanged -= RulesRoot_SizeChanged;
+    }
+
+    private void TimeShift_Changed(object? sender, EventArgs e)
+    {
+        if (!_updatingShift)
+        {
+            LoadTimeShift();
+        }
     }
 
     private void TextRemoval_Changed(object? sender, EventArgs e)
@@ -211,4 +225,111 @@ public sealed partial class SubtitleRulesWindow : Window
         _updatingRules = false;
         UpdateTableVisibilities();
     }
+
+    private void ShiftSignBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_shiftReady)
+        {
+            UpdateTimeShift();
+        }
+    }
+
+    private void ShiftPart_BeforeTextChanging(TextBox sender, TextBoxBeforeTextChangingEventArgs args) =>
+        args.Cancel = args.NewText.Any(character => !char.IsAsciiDigit(character));
+
+    private void ShiftPart_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_shiftReady || _updatingShift || sender is not TextBox box)
+        {
+            return;
+        }
+
+        UpdateTimeShift();
+
+        if (box.Text.Length == box.MaxLength)
+        {
+            MoveToNextShiftPart(box);
+        }
+    }
+
+    private void ShiftPart_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox box)
+        {
+            box.SelectAll();
+        }
+    }
+
+    private void ShiftPart_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box)
+        {
+            return;
+        }
+
+        var part = PartOf(box);
+
+        _updatingShift = true;
+        box.Text = TimeShiftText.NormalizePart(part, box.Text);
+        _updatingShift = false;
+
+        UpdateTimeShift();
+    }
+
+    private void MoveToNextShiftPart(TextBox box)
+    {
+        var next = box == ShiftHoursBox ? ShiftMinutesBox
+            : box == ShiftMinutesBox ? ShiftSecondsBox
+            : box == ShiftSecondsBox ? ShiftMillisecondsBox
+            : null;
+
+        next?.Focus(FocusState.Programmatic);
+    }
+
+    private void LoadTimeShift()
+    {
+        _updatingShift = true;
+
+        var hasFolder = _services.TimeShift.Folder is not null;
+        ShiftSignBox.IsEnabled = hasFolder;
+        ShiftHoursBox.IsEnabled = hasFolder;
+        ShiftMinutesBox.IsEnabled = hasFolder;
+        ShiftSecondsBox.IsEnabled = hasFolder;
+        ShiftMillisecondsBox.IsEnabled = hasFolder;
+
+        var fields = TimeShiftText.Format(_services.TimeShift.Shift);
+        ShiftSignBox.SelectedIndex = fields.IsNegative ? 1 : 0;
+        ShiftHoursBox.Text = fields.Hours;
+        ShiftMinutesBox.Text = fields.Minutes;
+        ShiftSecondsBox.Text = fields.Seconds;
+        ShiftMillisecondsBox.Text = fields.Milliseconds;
+
+        _updatingShift = false;
+    }
+
+    private void UpdateTimeShift()
+    {
+        if (_updatingShift)
+        {
+            return;
+        }
+
+        var fields = new TimeShiftFields(
+            ShiftSignBox.SelectedIndex == 1,
+            ShiftHoursBox.Text,
+            ShiftMinutesBox.Text,
+            ShiftSecondsBox.Text,
+            ShiftMillisecondsBox.Text);
+
+        _updatingShift = true;
+        _services.TimeShift.SetShift(TimeShiftText.Parse(fields));
+        _updatingShift = false;
+    }
+
+    private TimeShiftPart PartOf(TextBox box) =>
+        box == ShiftHoursBox ? TimeShiftPart.Hours
+        : box == ShiftMinutesBox ? TimeShiftPart.Minutes
+        : box == ShiftSecondsBox ? TimeShiftPart.Seconds
+        : box == ShiftMillisecondsBox ? TimeShiftPart.Milliseconds
+        : throw new ArgumentOutOfRangeException(nameof(box), box.Name, "Unknown time-shift field.");
 }

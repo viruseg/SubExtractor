@@ -1,7 +1,6 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using SubExtractor.Core.Extraction;
 using SubExtractor.Core.Ffmpeg;
 using SubExtractor.Services;
 using SubExtractor.ViewModels;
@@ -17,8 +16,6 @@ public sealed partial class SettingsWindow : Window
     private bool _checkStarted;
     private bool _isChecking;
     private bool _isUpdating;
-    private bool _shiftReady;
-    private bool _updatingShift;
     private string? _latestVersionDisplay;
 
     public SettingsWindow(AppServices services, Window owner)
@@ -27,8 +24,6 @@ public sealed partial class SettingsWindow : Window
         _owner = owner;
         ViewModel = new SettingsViewModel();
         InitializeComponent();
-        LoadTimeShift();
-        _shiftReady = true;
         WindowOwner.SetOwner(this, owner);
         AppWindow.SetIcon("Assets/AppIcon.ico");
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.Dark;
@@ -36,7 +31,6 @@ public sealed partial class SettingsWindow : Window
         WindowOwner.CenterOnOwner(this, owner);
 
         _services.Busy.Changed += Services_BusyChanged;
-        _services.TimeShift.Changed += TimeShift_Changed;
         SettingsRoot.Loaded += SettingsWindow_Loaded;
         SettingsRoot.SizeChanged += SettingsRoot_SizeChanged;
         AppWindow.Closing += SettingsWindow_Closing;
@@ -105,16 +99,7 @@ public sealed partial class SettingsWindow : Window
     private void SettingsWindow_Closed(object sender, WindowEventArgs args)
     {
         _services.Busy.Changed -= Services_BusyChanged;
-        _services.TimeShift.Changed -= TimeShift_Changed;
         SettingsRoot.SizeChanged -= SettingsRoot_SizeChanged;
-    }
-
-    private void TimeShift_Changed(object? sender, EventArgs e)
-    {
-        if (!_updatingShift)
-        {
-            LoadTimeShift();
-        }
     }
 
     private async Task CheckVersionsAsync()
@@ -222,113 +207,6 @@ public sealed partial class SettingsWindow : Window
             ViewModel.ApplyUpdateProgress(progress);
         }
     }
-
-    private void ShiftSignBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_shiftReady)
-        {
-            UpdateTimeShift();
-        }
-    }
-
-    private void ShiftPart_BeforeTextChanging(TextBox sender, TextBoxBeforeTextChangingEventArgs args) =>
-        args.Cancel = args.NewText.Any(character => !char.IsAsciiDigit(character));
-
-    private void ShiftPart_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!_shiftReady || _updatingShift || sender is not TextBox box)
-        {
-            return;
-        }
-
-        UpdateTimeShift();
-
-        if (box.Text.Length == box.MaxLength)
-        {
-            MoveToNextShiftPart(box);
-        }
-    }
-
-    private void ShiftPart_GotFocus(object sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox box)
-        {
-            box.SelectAll();
-        }
-    }
-
-    private void ShiftPart_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (sender is not TextBox box)
-        {
-            return;
-        }
-
-        var part = PartOf(box);
-
-        _updatingShift = true;
-        box.Text = TimeShiftText.NormalizePart(part, box.Text);
-        _updatingShift = false;
-
-        UpdateTimeShift();
-    }
-
-    private void MoveToNextShiftPart(TextBox box)
-    {
-        var next = box == ShiftHoursBox ? ShiftMinutesBox
-            : box == ShiftMinutesBox ? ShiftSecondsBox
-            : box == ShiftSecondsBox ? ShiftMillisecondsBox
-            : null;
-
-        next?.Focus(FocusState.Programmatic);
-    }
-
-    private void LoadTimeShift()
-    {
-        _updatingShift = true;
-
-        var hasFolder = _services.TimeShift.Folder is not null;
-        ShiftSignBox.IsEnabled = hasFolder;
-        ShiftHoursBox.IsEnabled = hasFolder;
-        ShiftMinutesBox.IsEnabled = hasFolder;
-        ShiftSecondsBox.IsEnabled = hasFolder;
-        ShiftMillisecondsBox.IsEnabled = hasFolder;
-
-        var fields = TimeShiftText.Format(_services.TimeShift.Shift);
-        ShiftSignBox.SelectedIndex = fields.IsNegative ? 1 : 0;
-        ShiftHoursBox.Text = fields.Hours;
-        ShiftMinutesBox.Text = fields.Minutes;
-        ShiftSecondsBox.Text = fields.Seconds;
-        ShiftMillisecondsBox.Text = fields.Milliseconds;
-
-        _updatingShift = false;
-    }
-
-    private void UpdateTimeShift()
-    {
-        if (_updatingShift)
-        {
-            return;
-        }
-
-        var fields = new TimeShiftFields(
-            ShiftSignBox.SelectedIndex == 1,
-            ShiftHoursBox.Text,
-            ShiftMinutesBox.Text,
-            ShiftSecondsBox.Text,
-            ShiftMillisecondsBox.Text);
-
-        _updatingShift = true;
-        _services.TimeShift.SetShift(TimeShiftText.Parse(fields));
-        _updatingShift = false;
-    }
-
-    private TimeShiftPart PartOf(TextBox box) =>
-        box == ShiftHoursBox ? TimeShiftPart.Hours
-        : box == ShiftMinutesBox ? TimeShiftPart.Minutes
-        : box == ShiftSecondsBox ? TimeShiftPart.Seconds
-        : box == ShiftMillisecondsBox ? TimeShiftPart.Milliseconds
-        : throw new ArgumentOutOfRangeException(nameof(box), box.Name, "Unknown time-shift field.");
 
     private sealed class UpdateProgress(SettingsWindow window) : IProgress<FfmpegInstallProgress>
     {
