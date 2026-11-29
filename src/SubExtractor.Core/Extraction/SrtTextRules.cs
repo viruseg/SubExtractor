@@ -9,7 +9,9 @@ public static class SrtTextRules
         @"^\s*-?\d+:\d{2}:\d{2}[,.]\d{3}\s*-->\s*-?\d+:\d{2}:\d{2}[,.]\d{3}.*$",
         RegexOptions.Compiled);
 
-    public static string Apply(string content, IReadOnlyList<TextRule> rules)
+    private static readonly Regex CueStart = new(@"^(-?\d+:\d{2}:\d{2})", RegexOptions.Compiled);
+
+    public static string Apply(string content, IReadOnlyList<TextRule> rules, ITextRuleSink? sink = null)
     {
         var pipeline = BuildPipeline(rules);
         if (pipeline.Count == 0)
@@ -42,7 +44,11 @@ public static class SrtTextRules
                 continue;
             }
 
-            var remaining = ProcessTextLines(lines, textStart, textEnd, pipeline);
+            var cueStart = CueStart.Match(line.Text) is { Success: true } match
+                ? match.Groups[1].Value
+                : null;
+
+            var remaining = ProcessTextLines(lines, textStart, textEnd, pipeline, cueStart, sink);
             if (remaining.Count > 0)
             {
                 output.AddRange(remaining);
@@ -62,19 +68,25 @@ public static class SrtTextRules
         return string.Concat(output.Select(line => line.Text + line.Ending));
     }
 
-    public static void ApplyFile(string path, IReadOnlyList<TextRule> rules)
+    public static void ApplyFile(
+        string path,
+        IReadOnlyList<TextRule> rules,
+        ITextRuleSink? sink = null,
+        string? displayPath = null)
     {
         if (rules.Count == 0)
         {
             return;
         }
 
+        sink?.FileStarted(displayPath ?? path);
         var bytes = File.ReadAllBytes(path);
         var (encoding, preambleLength) = SrtFileEncoding.Detect(bytes);
         var content = encoding.GetString(bytes, preambleLength, bytes.Length - preambleLength);
-        var cleaned = Apply(content, rules);
+        var cleaned = Apply(content, rules, sink);
         if (cleaned == content)
         {
+            sink?.FileFinished(changed: false);
             return;
         }
 
@@ -82,6 +94,7 @@ public static class SrtTextRules
         using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
         stream.Write(bytes, 0, preambleLength);
         stream.Write(output, 0, output.Length);
+        sink?.FileFinished(changed: true);
     }
 
     private static List<PipelineStep> BuildPipeline(IReadOnlyList<TextRule> rules)
@@ -115,12 +128,19 @@ public static class SrtTextRules
         return steps;
     }
 
-    private static List<Line> ProcessTextLines(List<Line> lines, int start, int end, List<PipelineStep> pipeline)
+    private static List<Line> ProcessTextLines(
+        List<Line> lines,
+        int start,
+        int end,
+        List<PipelineStep> pipeline,
+        string? cueStart,
+        ITextRuleSink? sink)
     {
         var result = new List<Line>(end - start);
         for (var index = start; index < end; index++)
         {
-            var text = lines[index].Text;
+            var before = lines[index].Text;
+            var text = before;
             var removed = false;
             foreach (var step in pipeline)
             {
@@ -146,10 +166,18 @@ public static class SrtTextRules
                 }
             }
 
-            if (!removed)
+            if (removed)
             {
-                result.Add(new Line(text, lines[index].Ending));
+                sink?.LineDeleted(cueStart, before);
+                continue;
             }
+
+            if (!string.Equals(text, before, StringComparison.Ordinal))
+            {
+                sink?.LineReplaced(cueStart, before, text);
+            }
+
+            result.Add(new Line(text, lines[index].Ending));
         }
 
         return result;
