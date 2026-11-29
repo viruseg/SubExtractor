@@ -79,7 +79,6 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <TextBlock Text="FFmpeg version"
@@ -181,19 +180,62 @@
                          LostFocus="ShiftPart_LostFocus" />
             </StackPanel>
 
+            <TextBlock Grid.Row="2"
+                       Text="Rules for all"
+                       Margin="0,8,0,0"
+                       VerticalAlignment="Top"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <StackPanel Grid.Row="2"
-                        Grid.ColumnSpan="2"
-                        Orientation="Horizontal"
-                        Spacing="8"
-                        Margin="0,8,0,0">
-                <TextBlock Text="Text removal"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
+                        Grid.Column="1"
+                        Spacing="8">
+                <ListView x:Name="GlobalRulesList"
+                          ItemTemplate="{StaticResource GlobalRuleTemplate}"
+                          SelectionMode="Single"
+                          CanReorderItems="True"
+                          AllowDrop="True"
+                          IsSwipeEnabled="False"
+                          IsItemClickEnabled="True"
+                          ItemClick="RuleList_ItemClick"
+                          MaxHeight="220"
+                          DragItemsCompleted="GlobalRulesList_DragItemsCompleted"
+                          AutomationProperties.Name="Global text removal rules">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="MinHeight" Value="36" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListViewItem">
+                                        <ListViewItemPresenter
+                                            ContentMargin="{TemplateBinding Padding}"
+                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            PointerOverBackground="Transparent"
+                                            PressedBackground="Transparent"
+                                            SelectedBackground="Transparent"
+                                            SelectedPointerOverBackground="Transparent"
+                                            SelectedPressedBackground="Transparent"
+                                            FocusBorderBrush="Transparent"
+                                            SelectionCheckMarkVisualEnabled="False" />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+                <Button x:Name="AddGlobalRuleButton"
+                        Tag="global"
+                        HorizontalAlignment="Left"
+                        Click="AddRuleButton_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE710;" FontSize="14" />
+                        <TextBlock Text="Add rule" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <TextBlock Grid.Row="3"
-                       Text="This folder"
+                       Text="Rules for this folder"
                        Margin="0,8,0,0"
                        VerticalAlignment="Top"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -237,60 +279,6 @@
                 </ListView>
                 <Button x:Name="AddFolderRuleButton"
                         Tag="folder"
-                        HorizontalAlignment="Left"
-                        Click="AddRuleButton_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE710;" FontSize="14" />
-                        <TextBlock Text="Add rule" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-
-            <TextBlock Grid.Row="4"
-                       Text="All folders"
-                       Margin="0,8,0,0"
-                       VerticalAlignment="Top"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <StackPanel Grid.Row="4"
-                        Grid.Column="1"
-                        Spacing="8">
-                <ListView x:Name="GlobalRulesList"
-                          ItemTemplate="{StaticResource GlobalRuleTemplate}"
-                          SelectionMode="Single"
-                          CanReorderItems="True"
-                          AllowDrop="True"
-                          IsSwipeEnabled="False"
-                          IsItemClickEnabled="True"
-                          ItemClick="RuleList_ItemClick"
-                          MaxHeight="220"
-                          DragItemsCompleted="GlobalRulesList_DragItemsCompleted"
-                          AutomationProperties.Name="Global text removal rules">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="0" />
-                            <Setter Property="MinHeight" Value="36" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListViewItem">
-                                        <ListViewItemPresenter
-                                            ContentMargin="{TemplateBinding Padding}"
-                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                            PointerOverBackground="Transparent"
-                                            PressedBackground="Transparent"
-                                            SelectedBackground="Transparent"
-                                            SelectedPointerOverBackground="Transparent"
-                                            SelectedPressedBackground="Transparent"
-                                            FocusBorderBrush="Transparent"
-                                            SelectionCheckMarkVisualEnabled="False" />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                </ListView>
-                <Button x:Name="AddGlobalRuleButton"
-                        Tag="global"
                         HorizontalAlignment="Left"
                         Click="AddRuleButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
