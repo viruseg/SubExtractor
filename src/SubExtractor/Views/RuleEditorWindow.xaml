@@ -19,7 +19,16 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+
+        <TextBlock Text="Title"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBox Grid.Column="1"
+                 x:Name="TitleBox"
+                 AutomationProperties.Name="Rule title"
+                 PlaceholderText="Optional" />
 
         <TextBlock Text="Condition"
                    VerticalAlignment="Center"
@@ -96,11 +105,11 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock Grid.Row="1"
+        <TextBlock Grid.Row="2"
                    Text="Action"
                    VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <ComboBox Grid.Row="1"
+        <ComboBox Grid.Row="2"
                   Grid.Column="1"
                   x:Name="ActionBox"
                   Width="220"
@@ -112,23 +121,23 @@
             <ComboBoxItem Content="Change case" />
         </ComboBox>
 
-        <TextBlock Grid.Row="2"
+        <TextBlock Grid.Row="3"
                    x:Name="ReplacementLabel"
                    Text="Replacement"
                    VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <TextBox Grid.Row="2"
+        <TextBox Grid.Row="3"
                  Grid.Column="1"
                  x:Name="ReplacementBox"
                  AutomationProperties.Name="Replacement text"
                  TextChanged="ReplacementBox_TextChanged" />
 
-        <TextBlock Grid.Row="3"
+        <TextBlock Grid.Row="4"
                    x:Name="CaseLabel"
                    Text="Case"
                    VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <ComboBox Grid.Row="3"
+        <ComboBox Grid.Row="4"
                   Grid.Column="1"
                   x:Name="CaseBox"
                   Width="220"
@@ -141,14 +150,14 @@
             <ComboBoxItem Content="UPPER CASE WORDS" />
         </ComboBox>
 
-        <TextBlock Grid.Row="4"
+        <TextBlock Grid.Row="5"
                    Grid.ColumnSpan="2"
                    x:Name="ValidationMessage"
                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                    Visibility="Collapsed"
                    TextWrapping="Wrap" />
 
-        <Grid Grid.Row="5"
+        <Grid Grid.Row="6"
               Grid.ColumnSpan="2">
             <Button x:Name="DeleteButton"
                     Content="Delete"

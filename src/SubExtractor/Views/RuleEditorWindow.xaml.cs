@@ -31,6 +31,7 @@ public sealed partial class RuleEditorWindow : Window
 
         _ruleEnabled = existing?.Enabled ?? true;
         _selectedOptions = existing?.Condition.RegexOptions ?? RegexOptions.IgnoreCase;
+        TitleBox.Text = existing?.Title ?? string.Empty;
         ConditionBox.Text = existing?.Condition.Pattern ?? string.Empty;
         MatchCaseButton.IsChecked = existing?.Condition.MatchCase ?? false;
         RegexButton.IsChecked = existing?.Condition.IsRegex ?? false;
@@ -126,6 +127,7 @@ public sealed partial class RuleEditorWindow : Window
         }
 
         var action = (TextRuleAction)ActionBox.SelectedIndex;
+        var title = TitleBox.Text.Trim();
         _result = new TextRule(
             _ruleEnabled,
             new TextRuleCondition(
@@ -135,7 +137,8 @@ public sealed partial class RuleEditorWindow : Window
                 _selectedOptions),
             action,
             action == TextRuleAction.ReplaceText ? ReplacementBox.Text : null,
-            action == TextRuleAction.ChangeCase ? (TextCaseVariant)CaseBox.SelectedIndex : null);
+            action == TextRuleAction.ChangeCase ? (TextCaseVariant)CaseBox.SelectedIndex : null,
+            title.Length > 0 ? title : null);
 
         Close();
     }
