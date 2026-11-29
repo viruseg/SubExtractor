@@ -4,7 +4,7 @@ namespace SubExtractor.Core.Extraction;
 
 internal sealed class SubtitleDatabase
 {
-    private const string DatabaseFileName = "data.db";
+    internal const string DatabaseFileName = "data.db";
 
     private const string CreateSchemaSql =
         """
@@ -25,7 +25,10 @@ internal sealed class SubtitleDatabase
         """;
 
     private readonly string _databasePath;
-    private bool _schemaReady;
+
+    internal string DatabasePath => _databasePath;
+
+    internal void ReleasePooledConnections() => SqliteConnection.ClearAllPools();
 
     public SubtitleDatabase(string dataDirectory)
     {
@@ -40,13 +43,9 @@ internal sealed class SubtitleDatabase
             new SqliteConnectionStringBuilder { DataSource = _databasePath }.ToString());
         connection.Open();
 
-        if (!_schemaReady)
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = CreateSchemaSql;
-            command.ExecuteNonQuery();
-            _schemaReady = true;
-        }
+        using var command = connection.CreateCommand();
+        command.CommandText = CreateSchemaSql;
+        command.ExecuteNonQuery();
 
         return connection;
     }
