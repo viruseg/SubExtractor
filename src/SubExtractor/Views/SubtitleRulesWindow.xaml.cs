@@ -34,11 +34,11 @@ public sealed partial class SubtitleRulesWindow : Window
 
         _services.Busy.Changed += Services_BusyChanged;
         _services.TextRemoval.Changed += TextRemoval_Changed;
-        RulesRoot.Loaded += RulesRoot_Loaded;
+        RulesRoot.SizeChanged += RulesRoot_SizeChanged;
         Closed += RulesWindow_Closed;
     }
 
-    private void RulesRoot_Loaded(object sender, RoutedEventArgs e) => ResizeToContent();
+    private void RulesRoot_SizeChanged(object sender, SizeChangedEventArgs e) => ResizeToContent();
 
     private void ResizeToContent()
     {
@@ -60,6 +60,7 @@ public sealed partial class SubtitleRulesWindow : Window
         _services.TextRemoval.Save();
         _services.Busy.Changed -= Services_BusyChanged;
         _services.TextRemoval.Changed -= TextRemoval_Changed;
+        RulesRoot.SizeChanged -= RulesRoot_SizeChanged;
     }
 
     private void TextRemoval_Changed(object? sender, EventArgs e)
@@ -82,7 +83,6 @@ public sealed partial class SubtitleRulesWindow : Window
         UpdateTableVisibilities();
 
         _updatingRules = false;
-        ScheduleResize();
     }
 
     private void UpdateTableVisibilities()
@@ -90,9 +90,6 @@ public sealed partial class SubtitleRulesWindow : Window
         FolderRulesList.Visibility = _folderRuleRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         GlobalRulesList.Visibility = _globalRuleRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
-
-    private void ScheduleResize() =>
-        DispatcherQueue.TryEnqueue(ResizeToContent);
 
     private static void ResetRows(ObservableCollection<TextRuleRow> rows, IReadOnlyList<TextRule> rules)
     {
@@ -213,6 +210,5 @@ public sealed partial class SubtitleRulesWindow : Window
 
         _updatingRules = false;
         UpdateTableVisibilities();
-        ScheduleResize();
     }
 }
