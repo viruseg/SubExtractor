@@ -9,6 +9,31 @@ public sealed class SubtitleTextStore
         _database = new SubtitleDatabase(dataDirectory);
     }
 
+    public IReadOnlyList<string> GetFolders()
+    {
+        using var connection = _database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT DISTINCT path FROM subtitle_text_removals ORDER BY path";
+        using var reader = command.ExecuteReader();
+
+        var folders = new List<string>();
+        while (reader.Read())
+        {
+            folders.Add(reader.GetString(0));
+        }
+
+        return folders;
+    }
+
+    public void DeleteFolder(string folder)
+    {
+        using var connection = _database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM subtitle_text_removals WHERE path_key = $key";
+        command.Parameters.AddWithValue("$key", SubtitleDatabase.BuildKey(folder));
+        command.ExecuteNonQuery();
+    }
+
     public IReadOnlyList<TextRule> GetFolderRules(string folder)
     {
         using var connection = _database.Open();
