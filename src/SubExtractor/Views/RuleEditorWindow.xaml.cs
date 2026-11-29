@@ -54,6 +54,7 @@ public sealed partial class RuleEditorWindow : Window
         }
 
         EditorRoot.UpdateLayout();
+        EditorRoot.Measure(new Windows.Foundation.Size(EditorRoot.ActualWidth, double.PositiveInfinity));
         var scale = EditorRoot.XamlRoot.RasterizationScale;
         var chromeHeight = AppWindow.Size.Height - AppWindow.ClientSize.Height;
         var clientHeight = Math.Min(
@@ -181,5 +182,6 @@ public sealed partial class RuleEditorWindow : Window
         ValidationMessage.Text = message ?? string.Empty;
         ValidationMessage.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
         OkButton.IsEnabled = message is null;
+        ResizeToContent();
     }
 }

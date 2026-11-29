@@ -2,7 +2,7 @@
     x:Class="SubExtractor.Views.RuleEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Text removal rule">
+    Title="Text rule">
     <Grid x:Name="EditorRoot"
           Padding="24,20,24,20"
           RowSpacing="14"
