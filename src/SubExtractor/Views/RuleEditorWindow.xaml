@@ -30,10 +30,12 @@
                  AutomationProperties.Name="Rule title"
                  PlaceholderText="Optional" />
 
-        <TextBlock Text="Condition"
+        <TextBlock Grid.Row="1"
+                   Text="Condition"
                    VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <Grid Grid.Column="1"
+        <Grid Grid.Row="1"
+              Grid.Column="1"
               ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
