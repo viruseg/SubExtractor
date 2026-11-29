@@ -38,6 +38,7 @@ public sealed partial class SettingsWindow : Window
         _services.Busy.Changed += Services_BusyChanged;
         _services.TimeShift.Changed += TimeShift_Changed;
         SettingsRoot.Loaded += SettingsWindow_Loaded;
+        SettingsRoot.SizeChanged += SettingsRoot_SizeChanged;
         AppWindow.Closing += SettingsWindow_Closing;
         Closed += SettingsWindow_Closed;
     }
@@ -57,15 +58,24 @@ public sealed partial class SettingsWindow : Window
         _ = CheckVersionsAsync();
     }
 
+    private void SettingsRoot_SizeChanged(object sender, SizeChangedEventArgs e) => ResizeToContent();
+
     private void ResizeToContent()
     {
         var scale = SettingsRoot.XamlRoot?.RasterizationScale ?? 1;
+        var chromeWidth = AppWindow.Size.Width - AppWindow.ClientSize.Width;
         var chromeHeight = AppWindow.Size.Height - AppWindow.ClientSize.Height;
+
+        // WHY: the stretched grid reports the window width as its desired size;
+        // an unconstrained measure is the only way to see the natural content width.
+        SettingsRoot.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var contentWidth = SettingsRoot.DesiredSize.Width;
         var contentHeight = SettingsRoot.DesiredSize.Height + GetBottomGapCompensation();
         var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        var clientWidth = Math.Min((int)Math.Ceiling(contentWidth * scale), workArea.Width - chromeWidth);
         var clientHeight = Math.Min((int)Math.Ceiling(contentHeight * scale), workArea.Height - chromeHeight);
 
-        AppWindow.Resize(new SizeInt32(AppWindow.Size.Width, clientHeight + chromeHeight));
+        AppWindow.Resize(new SizeInt32(clientWidth + chromeWidth, clientHeight + chromeHeight));
         WindowOwner.CenterOnOwner(this, _owner);
     }
 
@@ -96,6 +106,7 @@ public sealed partial class SettingsWindow : Window
     {
         _services.Busy.Changed -= Services_BusyChanged;
         _services.TimeShift.Changed -= TimeShift_Changed;
+        SettingsRoot.SizeChanged -= SettingsRoot_SizeChanged;
     }
 
     private void TimeShift_Changed(object? sender, EventArgs e)
